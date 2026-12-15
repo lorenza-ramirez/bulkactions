@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
-import { PanelRightOpen, GripVertical, Zap, ChevronLeft, Ban, ArrowLeft, UserX, Check, Minus, Paperclip, MessageSquare, Copy, Link, ArchiveRestore, Archive, Tag, CircleDollarSign, ArrowRightLeft, Clock, TimerOff, Gavel, Command, CalendarDays, Activity, ClipboardList, LayoutDashboard, TrendingUp, FileSpreadsheet, CalendarCheck, Headphones, Receipt, Stethoscope, UserRound, ScrollText, Upload, Users, Inbox, Pill, Home, Landmark, FileBarChart, CalendarPlus, ShieldCheck, Bot, FileSearch, Banknote, Database, FileText, ChevronRight, ChevronDown, CheckCircle2, AlertTriangle, X, Search, Sparkles, Send, Loader2, BarChart3, Circle, PanelLeft, Bell, Mic, BookOpen, Settings, HelpCircle, Download, Plus, ThumbsUp, ThumbsDown, ZoomIn, ZoomOut, ArrowUp, ArrowRight, SkipForward, ListChecks, SlidersHorizontal, ListFilter, ChevronUp, History, UserPlus, TrendingDown, ArrowLeftRight, CircleHelp, Calendar, ShieldPlus, Lightbulb, Wrench } from "lucide-react";
+import { Info, AlertCircle, ChevronsUpDown, RefreshCw, Mail, Wallet, AlertOctagon, Flag, PanelRightOpen, GripVertical, Zap, ChevronLeft, Ban, ArrowLeft, UserX, Check, Minus, Paperclip, MessageSquare, Copy, Link, ArchiveRestore, Archive, Tag, CircleDollarSign, ArrowRightLeft, Clock, TimerOff, Gavel, Command, CalendarDays, Activity, ClipboardList, LayoutDashboard, TrendingUp, FileSpreadsheet, CalendarCheck, Headphones, Receipt, Stethoscope, UserRound, ScrollText, Upload, Users, Inbox, Pill, Home, Landmark, FileBarChart, CalendarPlus, ShieldCheck, Bot, FileSearch, Banknote, Database, FileText, ChevronRight, ChevronDown, CheckCircle2, AlertTriangle, X, Search, Sparkles, Send, Loader2, BarChart3, Circle, PanelLeft, Bell, Mic, BookOpen, Settings, HelpCircle, Download, Plus, ThumbsUp, ThumbsDown, ZoomIn, ZoomOut, ArrowUp, ArrowRight, SkipForward, ListChecks, SlidersHorizontal, ListFilter, ChevronUp, History, UserPlus, ArrowLeftRight, CircleHelp, Calendar, ShieldPlus, Lightbulb, Wrench } from "lucide-react";
 
 /* ============================================================
    ATI DEMO, Claims page prototype (Claims is the only active page)
@@ -211,8 +211,6 @@ const HERO = makeClaim(0, { id: HERO_ID, patient: "M.O.", pid: "PT-48213", dos: 
 const CLAIMS = [HERO, ...Array.from({ length: 1499 }, (_, i) => makeClaim(i + 1))];
 /* Team roster for assignment. Illustrative people, not real staff. */
 const ROSTER = [
-  { id: "WPT", name: "Athelas WPT", team: true },
-  { id: "ATH", name: "Athelas", team: true, ring: true },
   { id: "LR", name: "Lorenza Ramirez", you: true, color: "#7fb2ea" },
   { id: "VV", name: "Victor Vang", color: "#86c17f" },
   { id: "AM", name: "Aabha Morey", color: "#f6e3e3" },
@@ -241,7 +239,7 @@ const SEED_APPEALS = (() => {
     const on = addDays(c.remitDate, 14 + Math.floor(rr() * 26));
     if (on > TODAY) return;
     let status = "Submitted", resp = null;
-    if (daysBetween(on, TODAY) > 30) { status = rr() < (c.pattern === "pta" ? 0.8 : 0.25) ? "Won" : "Denied"; resp = addDays(on, 16 + Math.floor(rr() * 14)); }
+    if (daysBetween(on, TODAY) > 45) { status = rr() < (c.pattern === "pta" ? 0.8 : 0.25) ? "Won" : "Denied"; resp = addDays(on, 16 + Math.floor(rr() * 14)); }
     out[c.id] = { id: "APL-" + n++, status, on, resp };
   });
   return out;
@@ -253,7 +251,40 @@ const DENIAL_SETS = [
   { n: 36, master: "Wellmark Blue Cross Blue Shield of Iowa", plan: "Wellmark Blue Cross Blue Shield of Iowa", kind: "full", pattern: "den-pa" },
   { n: 28, master: "Iowa Blue Shield", plan: "Iowa Blue Shield", kind: "full", pattern: "den-pa" },
   { n: 18, master: "Wellmark Blue Cross Blue Shield of Iowa", plan: "Wellmark Blue Cross Blue Shield of Iowa", kind: "full", pattern: "den-max" },
-  { n: 12, master: "Iowa Blue Shield", plan: "Iowa Blue Shield", kind: "packet", pattern: "den-mr" },
+  { n: 12, master: "Iowa Blue Shield", plan: "Iowa Blue Shield", kind: "full", pattern: "den-mr" },
+  /* more groups seen in Workable Claims */
+  { n: 14, master: "Illinois Blue Shield", plan: "Illinois Blue Shield", kind: "full", pattern: "den-wp" },
+  { n: 12, master: "Illinois Blue Shield", plan: "Illinois Blue Shield", kind: "full", pattern: "den-dx" },
+  { n: 10, master: "Illinois Blue Shield", plan: "Illinois Blue Shield", kind: "full", pattern: "den-nc" },
+  { n: 12, master: "Wellmark Blue Cross Blue Shield of South Dakota", plan: "Wellmark Blue Cross Blue Shield of South Dakota", kind: "full", pattern: "den-pa" },
+  { n: 12, master: "Iowa Blue Shield", plan: "Iowa Blue Shield", kind: "full", pattern: "den-max2" },
+  { n: 12, master: "Iowa Blue Shield", plan: "Iowa Blue Shield", kind: "full", pattern: "den-bun" },
+  { n: 10, master: "Iowa Blue Shield", plan: "Iowa Blue Shield", kind: "full", pattern: "den-pa2" },
+  { n: 10, master: "Wellmark Blue Cross Blue Shield of Iowa", plan: "Wellmark Blue Cross Blue Shield of Iowa", kind: "full", pattern: "den-pa3" },
+];
+/* Work that is not an appeal yet: no payer decision, posting, not submitted, balances, submission errors. Illustrative. */
+const EOB_MAIL = "Upload EOB: Payer sends EOB by mail", NO_DEC = "No decision information available, pending manual investigation";
+const OPS_SETS = [
+  { n: 1, st: "pending", ins: "Black & Jones Attorneys (Invoice)", next: EOB_MAIL, method: "EMAIL" },
+  { n: 12, st: "pending", ins: "WC-One Call PT", next: NO_DEC, method: "WAYSTAR" },
+  { n: 14, st: "pending", ins: "Illinois Blue Shield", next: NO_DEC, method: "WAYSTAR" },
+  { n: 1, st: "pending", ins: "Vanderginst Law - Moline (Invoice)", next: EOB_MAIL, method: "EMAIL" },
+  { n: 10, st: "pending", ins: "WC-One Call Medical - Physical Therapy", next: NO_DEC, method: "WAYSTAR" },
+  { n: 24, st: "pending", ins: "Generic Payer (Auto-Forwarded)", next: EOB_MAIL, method: "CHC" },
+  { n: 20, st: "pending", ins: "Tom Fowler Law (Invoice)", next: EOB_MAIL, method: "EMAIL" },
+  { n: 16, st: "pending", ins: "United Healthcare MA", next: NO_DEC, method: "WAYSTAR" },
+  { n: 12, st: "pending", ins: "St Ambrose University In Clinic (EPS)", next: EOB_MAIL, method: "EMAIL" },
+  { n: 3, st: "pending", ins: "Pepping Balk Kincaid & Olson Ltd (Invoice)", next: EOB_MAIL, method: "EMAIL" },
+  { n: 1, st: "pending", ins: "Kurt Niermann (Invoice)", next: EOB_MAIL, method: "EMAIL" },
+  { n: 8, st: "pending", ins: "NF-State Farm Auto", next: NO_DEC, method: "WAYSTAR" },
+  { n: 6, st: "pending", ins: "NF-State Farm Auto", next: EOB_MAIL, method: "WAYSTAR" },
+  { n: 10, st: "inconclusive", ins: "Wellmark Blue Cross Blue Shield of Iowa", next: EOB_MAIL, method: "WAYSTAR" },
+  { n: 30, st: "posting", next: "Awaiting Deposit Verification" },
+  { n: 14, st: "posting", next: "Awaiting Automatic Posting" },
+  { n: 25, st: "unsubmitted", next: "Unsupported by Clearinghouse" },
+  { n: 12, st: "unresolved", next: "" },
+  { n: 10, st: "suberr", next: "Supervising provider is not in appointment case for encounter" },
+  { n: 10, st: "suberr", next: "This straight Medicare claim is on hold because the date of service was within the past six weeks. Please review the claim." },
 ];
 (() => {
   let i = 0;
@@ -267,22 +298,41 @@ const DENIAL_SETS = [
       CLAIMS.push(c);
     }
   });
+  let j = 0;
+  OPS_SETS.forEach((set) => {
+    for (let k = 0; k < set.n; k++, j++) {
+      const c = makeClaim(6000 + j);
+      const remit = addDays(TODAY, -(2 + ((j * 11) % 60)));
+      Object.assign(c, { id: `CLM-26-${60000 + j * 7}`, master: set.ins || c.master, plan: set.ins || c.plan, planKey: "ops", contractId: null, pattern: null, ops: { st: set.st, next: set.next, method: set.method || "", noIns: !set.ins }, remitDate: remit, dos: addDays(remit, -(20 + (j % 9))), appeal: undefined });
+      c.lines.forEach((l) => { l.exp = 0; l.paid = 0; });
+      c.paid = 0;
+      CLAIMS.push(c);
+    }
+  });
 })();
 
 const PATTERN = {
   escalator: { prob: 0.92, short: "Escalator not applied", carc: "CO-45" },
   pta: { prob: 0.74, short: "PTA rate cut applied", carc: "CO-45" },
   bundling: { prob: 0.31, short: "Payer edit on 97530", carc: "CO-97" },
-  "den-doc": { prob: 0.45, short: "Documentation", carc: "CO-252" },
-  "den-pa": { prob: 0.4, short: "Prior Auth", carc: "CO-197" },
-  "den-max": { prob: 0.25, short: "Benefit Maximum", carc: "CO-273" },
-  "den-mr": { prob: 0.5, short: "Medical Record Packet", carc: "CO-252" },
+  "den-doc": { prob: 0.45, short: "Documentation", carc: "CO-252", carcs: ["CO252", "CO45", "M127"] },
+  "den-pa": { prob: 0.4, short: "Prior Auth", carc: "CO-197", carcs: ["CO197", "CO45"] },
+  "den-max": { prob: 0.25, short: "Benefit Maximum", carc: "CO-273", carcs: ["CO273"] },
+  "den-mr": { prob: 0.5, short: "Medical Record Packet", carc: "CO-252", carcs: ["CO252"] },
+  "den-wp": { prob: 0.55, short: "Wrong Payer", cat: "Patient Coverage", carc: "CO-109", carcs: ["CO109", "N418"] },
+  "den-dx": { prob: 0.5, short: "Diagnosis Code", carc: "CO-16", carcs: ["CO16", "M76"] },
+  "den-nc": { prob: 0.2, short: "Service Not Covered", carc: "PR-272", carcs: ["PR272"] },
+  "den-max2": { prob: 0.25, short: "Benefit Maximum", carc: "PR-119", carcs: ["PR119", "N45"] },
+  "den-bun": { prob: 0.35, short: "Bundled", carc: "PR-59", carcs: ["PR59"] },
+  "den-pa2": { prob: 0.35, short: "Prior Auth", carc: "PR-197", carcs: ["PR197", "PR59"] },
+  "den-pa3": { prob: 0.35, short: "Prior Auth", carc: "CO-198", carcs: ["CO198"] },
 };
 function derive(claim, contracts, ruleOn, appeals) {
   const contract = contracts.find((c) => c.id === claim.contractId) || null;
   const d = { ...claim, contract, status: "no_contract", expected: null, variance: 0, lineExp: [], deadline: null, daysLeft: null, prob: 0, recover: 0, level: "", reason: "", appeal: appeals[claim.id] || null };
+  if (claim.ops) { d.status = claim.ops.st; d.ops = claim.ops; d.lineExp = claim.lines.map(() => 0); d.expected = null; d.variance = 0; d.daysLeft = null; d.level = "Low"; return d; }
   if (claim.denial) {
-    d.status = claim.denial.kind === "packet" ? "packet" : "denied";
+    d.status = "denied";
     d.lineExp = claim.lines.map((l) => l.exp || 0);
     d.expected = r2(d.lineExp.reduce((s2, x) => s2 + x, 0));
     d.variance = r2(d.expected - claim.paid);
@@ -626,9 +676,9 @@ function DocModal({ doc, contracts, onClose }) {
    Claims
    ============================================================ */
 const statusChip = (d) => {
-  if (d.appeal) return <Chip tone={d.appeal.status === "Won" ? "moss" : d.appeal.status === "Denied" ? "rust" : "navy"}>{d.appeal.status === "Submitted" ? "Appeal submitted" : d.appeal.status === "Won" ? "Recovered" : "Appeal denied"}</Chip>;
+  if (d.appeal) return d.appeal.status === "Submitted" ? <Chip tone="navy">Decision Pending</Chip> : d.appeal.status === "Won" ? <Chip tone="grey">Paid</Chip> : <Chip tone="rust">Full Denials</Chip>;
   if (d.status === "no_contract") return <Chip tone="grey">No contract on file</Chip>;
-  if (d.status === "underpaid") return <Chip tone="rust">Underpaid</Chip>;
+  if (d.status === "underpaid") return <Chip tone="grey">Paid</Chip>;
   return <Chip tone="grey">Paid as expected</Chip>;
 };
 
@@ -636,23 +686,27 @@ const statusChip = (d) => {
    Claims: same structure as the current Claims page, with Underpayments as a custom view
    ============================================================ */
 const CL_COLS = [["id", "Claim ID", 112], ["status", "Status", 168], ["tis", "Time in Status", 118], ["stage", "Stage", 118], ["patient", "Patient", 150], ["provider", "Provider", 150], ["dos", "Date of Service", 138], ["ins", "Insurances", 218],
-  ["expected", "Expected", 92], ["paid", "Paid (835)", 92], ["variance", "Variance", 92], ["recover", "Recoverability", 168], ["by", "Appeal by", 92], ["asg", "Assignee", 84]];
+  ["expected", "Expected allowed", 120], ["paid", "Actual payment", 116], ["variance", "Underpaid amount", 136], ["recover", "Recoverability", 168], ["by", "Appeal by", 92], ["asg", "Assignee", 84]];
 const CL_DEFAULT = ["id", "status", "tis", "stage", "patient", "provider", "dos", "ins", "asg"];
 const CL_UNDER = ["id", "status", "patient", "provider", "dos", "ins", "expected", "paid", "variance", "recover", "by", "asg"];
-const CL_SORT = { dos: "Date of Service", recover: "Recoverability", variance: "Variance", tis: "Time in Status", id: "Claim ID" };
-const CL_METHOD = { "Cascadia Mutual Health": "WAYSTAR", "Summit Care Alliance": "FAX", "Keystone Health Partners": "PORTAL", "Illinois Blue Shield": "WAYSTAR", "Wellmark Blue Cross Blue Shield of Iowa": "PORTAL", "Iowa Blue Shield": "FAX" };
+const CL_SORT = { dos: "Date of Service", recover: "Recoverability", variance: "Underpaid amount", tis: "Time in Status", id: "Claim ID" };
+const CL_METHOD = { "Cascadia Mutual Health": "WAYSTAR", "Summit Care Alliance": "FAX", "Keystone Health Partners": "PORTAL", "Illinois Blue Shield": "WAYSTAR", "Wellmark Blue Cross Blue Shield of Iowa": "PORTAL", "Iowa Blue Shield": "FAX", "Wellmark Blue Cross Blue Shield of South Dakota": "PORTAL" };
 function claimStatus(d) {
-  if (d.appeal) return { key: "appealed", label: "Appealed", Icon: ArrowLeftRight, workable: d.appeal.status !== "Won" };
-  if (d.status === "underpaid") return { key: "underpaid", label: "Underpaid", Icon: TrendingDown, workable: true };
+  /* an open appeal shows Decision Pending; won appeals read Paid; denied appeals go back to Full Denials (ready for a second level) */
+  if (d.appeal && d.appeal.status === "Submitted") return { key: "pending", label: "Decision Pending", Icon: ArrowLeftRight, workable: true };
+  if (d.appeal && d.appeal.status === "Won") return { key: "paid", label: "Paid", Icon: CheckCircle2, workable: false };
+  if (d.appeal && d.appeal.status === "Denied") return { key: "denied", label: "Full Denials", Icon: Ban, workable: true };
+  if (d.ops) return { pending: { key: "pending", label: "Decision Pending", Icon: ArrowLeftRight, workable: true }, inconclusive: { key: "inconclusive", label: "Decision Inconclusive", Icon: RefreshCw, workable: true }, posting: { key: "posting", label: "Payment Posting", Icon: FileText, workable: true }, unsubmitted: { key: "unsubmitted", label: "Unsubmitted", Icon: Mail, workable: true }, unresolved: { key: "unresolved", label: "Unresolved Balances", Icon: Wallet, workable: true }, suberr: { key: "suberr", label: "Submission Errors", Icon: AlertOctagon, workable: true } }[d.ops.st];
+  if (d.status === "underpaid") return { key: "underpaid", label: "Paid", Icon: CheckCircle2, workable: true }; /* claim status never compares payment to the rate, so it reads Paid */
   if (d.status === "denied") return d.denial.kind === "partial" ? { key: "partial", label: "Partial Denials", Icon: Ban, workable: true } : { key: "denied", label: "Full Denials", Icon: Ban, workable: true };
-  if (d.status === "packet") return { key: "packet", label: "Packet Pending", Icon: Gavel, workable: true };
   return { key: "paid", label: "Paid", Icon: CheckCircle2, workable: false };
 }
 function nextStep(d, st) {
+  if (d.ops) return d.ops.next;
   if (d.denial) return PATTERN[d.pattern] ? PATTERN[d.pattern].short : "Review the denial";
   if (st.key === "underpaid") return d.daysLeft < 0 ? "Appeal window closed" : d.pattern === "escalator" ? "Appeal: contract escalator not applied" : d.pattern === "pta" ? "Appeal: PTA rate reduced" : "Review payer edit (CO-97)";
   if (st.key === "paid" && d.status === "no_contract") return "Check this payment against a contract";
-  if (st.key === "appealed") return d.appeal.status === "Won" ? "Post recovered payment" : d.appeal.status === "Denied" ? "Review the denial" : "Waiting on payer response";
+  if (d.appeal) return d.appeal.status === "Denied" ? "Appeal denied" : ""; /* nothing extra while the payer decides */
   return "No action needed";
 }
 const StatusPill = ({ st }) => { const I = st.Icon; return <span className={"pill st-" + st.key}><I size={16} />{st.label}</span>; };
@@ -661,8 +715,8 @@ const Ring = ({ n }) => (
 );
 const CL_BUILTIN = ["all", "workable", "mine"];
 const DEFAULT_VIEWS = [
-  { id: "cv-under", name: "Underpayments", filters: [{ k: "status", op: "in", vals: ["Underpaid"] }], grouping: "status", cols: CL_UNDER, sort: { k: "recover", dir: -1 } },
-  { id: "cv-appeals", name: "Appeals", filters: [{ k: "status", op: "in", vals: ["Appealed"] }], grouping: "status", cols: ["id", "status", "tis", "stage", "patient", "provider", "dos", "ins", "variance", "asg"], sort: { k: "dos", dir: -1 } },
+  { id: "cv-under", name: "Underpayments", filters: [{ k: "under", op: "in", vals: ["More than $0"] }], grouping: "status", cols: CL_UNDER, sort: { k: "recover", dir: -1 } },
+  { id: "cv-appeals", name: "Appeals", filters: [{ k: "status", op: "in", vals: ["Decision Pending"] }, { k: "subtype", op: "in", vals: ["Appeal"] }], grouping: "status", cols: ["id", "status", "tis", "stage", "patient", "provider", "dos", "ins", "variance", "asg"], sort: { k: "dos", dir: -1 } },
 ];
 const colsToMap = (arr) => Object.fromEntries(CL_COLS.map(([k]) => [k, arr.includes(k)]));
 /* Icon from Design System 3.0, Bulk Actions Bar (Material Symbols "download") */
@@ -714,7 +768,7 @@ function errModel(chosen, fixed, over) {
 }
 /* Adjust: one screen instead of six steps. Everything starts selected, and each reason gets a suggested type. */
 const ADJ_TYPES = [["CONTRACTUAL", "Contractual adjustment"], ["AUTHORIZATION", "Authorization"], ["BUNDLED", "Bundled services"], ["MISCELLANEOUS", "Miscellaneous or other"], ["BILLING ERROR", "Billing error"], ["CODING", "Coding"]];
-const CARC_INFO = { "CO-45": { label: "Charge exceeds the contracted amount", type: "CONTRACTUAL" }, "CO-97": { label: "Paid as part of another service", type: "BUNDLED" }, "CO-252": { label: "Documentation or attachment required", type: "MISCELLANEOUS" }, "CO-197": { label: "Prior authorization missing", type: "AUTHORIZATION" }, "CO-273": { label: "Benefit maximum reached", type: "MISCELLANEOUS" } };
+const CARC_INFO = { "CO-45": { label: "Charge exceeds the contracted amount", type: "CONTRACTUAL" }, "CO-97": { label: "Paid as part of another service", type: "BUNDLED" }, "CO-252": { label: "Documentation or attachment required", type: "MISCELLANEOUS" }, "CO-197": { label: "Prior authorization missing", type: "AUTHORIZATION" }, "CO-273": { label: "Benefit maximum reached", type: "MISCELLANEOUS" }, "CO-109": { label: "Not covered by this payer, bill the correct payer", type: "MISCELLANEOUS" }, "CO-16": { label: "Claim is missing information", type: "BILLING ERROR" }, "PR-272": { label: "Service not covered by the plan", type: "MISCELLANEOUS" }, "PR-119": { label: "Benefit maximum reached", type: "MISCELLANEOUS" }, "PR-59": { label: "Reduced under multiple procedure rules", type: "BUNDLED" }, "PR-197": { label: "Prior authorization missing", type: "AUTHORIZATION" }, "CO-198": { label: "Authorization exceeded", type: "AUTHORIZATION" } };
 const carcOf = (d) => (PATTERN[d.pattern] ? PATTERN[d.pattern].carc : "CO-45");
 const lineBal = (d, i) => Math.max(0, r2((d.lineExp[i] || 0) - d.lines[i].paid));
 /* Illustrative self-pay fee schedule, as the share of the insurance charge the patient pays.
@@ -796,11 +850,11 @@ function bulkActions(chosen, h) {
         elig: (o) => { const m = adjCalc(chosen, o); return { ok: m.ok, skip: m.skip, reason: "No remaining balance", why: chosen.some((x) => x.d.variance > 0) ? null : `Cannot adjust because ${n === 1 ? "the claim has" : "none of the " + n + " claims have"} a remaining balance.`, m, total: m.total }; },
         cta: (k, o, e) => `Adjust ${k} ${cc(k)}, -${fmt(e.total)}`, ready: (o, e) => e.total > 0 && e.m.usedR.every((r) => e.m.types[r]),
         run: (c) => h.done(`Adjusted ${c.ok.length} ${cc(c.ok.length)}, -${fmt(c.e.total)} (${c.e.m.usedR.map((r) => r + " " + c.e.m.types[r].toLowerCase()).join(", ")})`) }),
-      A({ id: "appeal", l: "Appeals", Icon: Gavel, cat: "Financial", mode: "Single step", opt: "appeals", desc: "", undo: "Nothing reaches the payer until the packet is sent or the appeals team files it.",
-        elig: (o) => { const tab = o.tab || apDefaultTab(chosen); const m = apModel(chosen, tab, (o.t || {})[tab] || {}); return { ok: m.ok, skip: [], m, tab, total: m.total, why: chosen.some((x) => !apBlock(x.d, "request")) ? null : `Cannot appeal because none of the ${n} selected ${cc(n)} has a paid or denied submission with a balance and no open appeal.` }; },
-        cta: (k, o, e) => { const p = e.m.live.length, pp = `${p} ${p === 1 ? "packet" : "packets"}`; if (e.tab === "request") return `Request ${k} ${k === 1 ? "appeal" : "appeals"}, ${pp}`; if (e.tab === "send") return `Build ${pp} for ${k} ${cc(k)}`; const ask = (((o.t || {}).under || {}).ask) || "appeal"; return ask === "repay" ? `Request repayment on ${k} ${cc(k)}` : ask === "rate" ? `Request rate review, ${pp}` : `Appeal ${k} ${cc(k)}, ${pp}`; },
-        ready: (o, e) => { if (!e.ok.length) return false; if (e.tab === "request") return !!((((o.t || {}).request || {}).comment) || "").trim(); return true; },
-        run: (c) => { const ask = (((c.o.t || {}).under || {}).ask) || "appeal"; if (c.e.tab === "request") h.done(`Requested ${c.ok.length} ${c.ok.length === 1 ? "appeal" : "appeals"} from the Commure appeals team`); else h.appeal(c.ok, { mode: c.e.tab === "under" ? "under" : "send", ask, offL: (((c.o.t || {})[c.e.tab] || {}).offL) || {} }); } }),
+      A({ id: "appeal", l: "Appeals", isNew: true, Icon: Gavel, cat: "Financial", mode: "Single step", opt: "appeals", desc: "Group claims into packets by payer and reason, or one per claim, and choose which to include. In the next steps, you set the claims, procedures, materials and how each packet is sent.", undo: "",
+        elig: (o) => { const tab = "send"; const m = apModel(chosen, tab, (o.t || {})[tab] || {}); return { ok: m.ok, skip: [], m, tab, total: m.total, why: null }; }, /* always show the detail, so skipped and overpaid claims are explained */
+        cta: (k, o, e) => { const ao = (((o.t || {}).send || {}).autoOff) || {}; const na = e.m.live.filter((p) => p.auto && !ao[p.key]).length, n2 = e.m.live.length; return "Continue"; }, /* always go through Materials, even when every packet is automatic */
+        ready: (o, e) => e.ok.length > 0,
+        run: (c) => { const tt = (c.o.t || {}).send || {}, ao = tt.autoOff || {}; const allAuto = false; h.appeal(c.ok, { mode: "send", offL: tt.offL || {}, autoOff: ao, startReview: allAuto, groupBy: tt.groupBy || "reason" }); } }),
       A({ id: "pr", l: "Push to PR", Icon: UserRound, cat: "Financial", mode: "Single step", opt: "pr", desc: "Moves the remaining balance to patient responsibility in one screen. Keep the insurance charges, switch to the self-pay fee schedule, or enter a custom charge for one claim.", undo: "The patient is billed when the statement goes out. Until then you can move the balance back to the payer.",
         elig: (o) => { const m = prCalc(chosen, o); return { ok: m.ok, skip: m.skip, reason: "No remaining balance", why: chosen.some((x) => x.d.variance > 0) ? null : `Cannot push to PR because ${n === 1 ? "the claim has" : "none of the " + n + " claims have"} a remaining balance.`, m, total: m.total }; },
         cta: (k, o, e) => `Push ${fmt(e.total)} to PR on ${k} ${cc(k)}`, ready: (o, e) => e.total > 0,
@@ -825,13 +879,52 @@ function bulkActions(chosen, h) {
 const evalAction = (it, o) => { const e = it.elig(o || {}); return { ...e, ok: e.ok || [], skip: e.skip || [], why: e.why || null }; };
 
 /* A card for claims the action cannot run on, laid out like the AI suggestion card */
-function ExceptionCard({ title, text, label, rows, action }) {
+/* Tag (Design System 3.0, Tag page 1248:48090). Size S: 28px, 8px corners, color at 10%, 13px medium text. */
+const TAG_RGB = { Red: "181,43,43", Orange: "194,112,35", Yellow: "199,162,42", Green: "42,153,83", Blue: "65,107,207", Indigo: "79,67,193", Neutral: "89,89,89" };
+const DsTag = ({ color = "Neutral", icon, title, children }) => <span className="dstag" title={title} style={{ background: `rgba(${TAG_RGB[color] || TAG_RGB.Neutral},.1)` }}>{icon}{children}</span>;
+/* "9 claims" chip that lists the claims */
+function ClaimsChip({ rows, amount }) {
+  const [open, setOpen] = useState(false);
+  const ref = usePop(open, () => setOpen(false));
+  return (
+    <span className="popwrap" ref={ref} onKeyDown={(ev) => { if (open && ev.key === "Escape") { ev.stopPropagation(); setOpen(false); } }}>
+      {rows.length === 1 ? <span className="xc-cnt one">{rows[0].d.id}{amount ? `, ${amount}` : ""}</span> : <button type="button" className="xc-cnt" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}>{rows.length} {cc(rows.length)}{amount ? `, ${amount}` : ""}<ChevronDown size={14} aria-hidden="true" /></button>}
+      {open && <ul className="menu xc-menu" role="listbox" aria-label="Claims">{rows.map((x) => <li key={x.d.id} role="option" aria-selected="false" className="xc-mi">{x.d.id}<span className="apt-s">, submitted {SHORT_DATE(subsOf(x.d)[0].date.replace(/(\d+)\/(\d+)\/(\d+)/, "$3-$1-$2"))}</span></li>)}</ul>}
+    </span>
+  );
+}
+/* Appeal deadline chip: says what is due and when. Red within 7 days, yellow within 14, hidden after that. */
+const SHORT_DATE = (iso) => { const m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; return `${m[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`; };
+/* Same deadline, as text at the end of a card's explanation */
+function DueText({ p }) {
+  if (p.soon == null || p.soon > 14) return null;
+  const date = addDays(TODAY, p.soon), rows = p.all || p.rows;
+  const near = rows.filter((x) => x.d.daysLeft != null && x.d.daysLeft <= 14).length;
+  const label = p.soon <= 0 ? "Appeal due today." : p.soon === 1 ? "Appeal due tomorrow." : p.soon <= 7 ? `Appeal due in ${p.soon} days.` : `Appeal due ${SHORT_DATE(date)}.`;
+  return <span className={"due-txt" + (p.soon <= 7 ? " red" : "")} title={`${rows.length === 1 ? "This claim is" : `${near} of ${rows.length} claims are`} due within 14 days. The earliest is due ${mdy(date)}.`}>{label}</span>;
+}
+function DueTag({ p }) {
+  if (p.soon == null || p.soon > 14) return null;
+  const date = addDays(TODAY, p.soon), rows = p.all || p.rows;
+  const near = rows.filter((x) => x.d.daysLeft != null && x.d.daysLeft <= 14).length;
+  const label = p.soon <= 0 ? "Appeal due today" : p.soon === 1 ? "Appeal due tomorrow" : p.soon <= 7 ? `Appeal due in ${p.soon} days` : `Appeal due ${SHORT_DATE(date)}`;
+  const tip = `${rows.length === 1 ? "This claim is" : `${near} of ${rows.length} claims are`} due within 14 days. The earliest is due ${mdy(date)}. Payers accept appeals for a limited time after the remittance.`;
+  return <DsTag color={p.soon <= 7 ? "Red" : "Yellow"} title={tip} icon={<Clock size={14} aria-hidden="true" />}>{label}</DsTag>;
+}
+function ExceptionCard({ title, text, label, rows, action, lead, tags, badges, off, chips, textEnd, textStart }) {
   const [open, setOpen] = useState(false);
   const ref = usePop(open, () => setOpen(false));
   const rest = rows.slice(1);
   return (
-    <div className="xc">
-      <p className="xc-t"><b>{title}{text ? ":" : ""}</b>{text ? " " + text : ""}</p>
+    <div className={"xc" + (lead ? " has-lead" : "") + (off ? " off" : "")}>
+      <div className="xc-top">{lead}<p className="xc-t"><b>{title}{text ? ":" : ""}</b>{textStart && <> {textStart}</>}{text ? " " + text : ""}{textEnd && <> {textEnd}</>}</p>{badges && <span className="xc-badges">{badges}</span>}</div>
+      {chips ? (
+        <div className="xc-f xc-bar">
+          {chips.filter(Boolean).map((c, i) => <React.Fragment key={i}>{c}</React.Fragment>)}
+          <span className="grow" />
+          {action}
+        </div>
+      ) : (
       <div className="xc-f">
         <span className="xc-k">{label}</span>
         <span className="xc-pill">{rows[0].d.id}</span>
@@ -841,9 +934,11 @@ function ExceptionCard({ title, text, label, rows, action }) {
             {open && <ul className="menu xc-menu" role="listbox" aria-label="Claims">{rows.map((x) => <li key={x.d.id} role="option" aria-selected="false" className="xc-mi">{x.d.id}</li>)}</ul>}
           </span>
         )}
+        {tags}
         <span className="grow" />
         {action}
       </div>
+      )}
     </div>
   );
 }
@@ -1050,138 +1145,215 @@ const pick = (key, list, cur, k) => { const sel = cur ? [...cur] : list.map((r) 
 /* ============================================================
    Appeals: one page for every appeal path, picked with tabs.
    Send Package: self-serve packet, no claim limit.
-   Request Submission: Commure ops files it (needs a comment).
    Underpayments: paid below contract, appeal or ask for repayment.
    Rules: only the latest paid or denied submission with a balance is appealable,
    an open appeal blocks a new one, and a second level follows a denied first level.
    ============================================================ */
-const AP_TABS = [
-  ["send", "Send Package", "You build and send the packets yourself: choose the materials, review the AI cover letter and the AI-filled payer form, then send."],
-  ["request", "Request Submission", "Sends each claim's latest paid or denied submission to the Commure appeals team with your comment. They build, file and follow up on every appeal, and you see the status here."],
-  ["under", "Underpayments", "For claims paid below the contracted rate. Appeals on underpayments win about 1 in 5 times, so you can also ask the payer for a lump-sum repayment or a rate review instead."],
-];
 /* Starting tab follows the selection: all underpayments open Underpayments, anything else opens Send Package. */
-function apDefaultTab(chosen) {
-  const elig = chosen.filter((x) => !apBlock(x.d, "request"));
-  if (elig.length && elig.every((x) => !apBlock(x.d, "under"))) return "under";
-  return "send";
-}
 const apLevel = (d) => (d.appeal && d.appeal.status === "Denied" ? 2 : 1);
 /* why a claim cannot be appealed on this tab, or null if it can */
 function apBlock(d, tab) {
   if (d.appeal && d.appeal.status === "Submitted") return "An appeal is already open";
   if (d.appeal && d.appeal.status === "Won") return "Appeal won, nothing left to recover";
+  if (d.ops) return { pending: "No payer decision yet", inconclusive: "Payer decision is inconclusive, check the EOB first", posting: "Payment is still being posted", unsubmitted: "Not submitted to the payer yet", unresolved: "Balance needs review before an appeal", suberr: "Has submission errors, fix them first" }[d.ops.st];
+  if (d.over > 0) return "Overpaid. The payer paid more than expected, so there is nothing to appeal";
   if (!(d.variance > 0)) return "No balance remains";
   if (d.daysLeft != null && d.daysLeft < 0) return "Appeal window closed";
   if (tab === "under" && d.appeal) return "Not an underpayment, first appeal was denied";
   if (tab === "under" && d.denial) return "Denied, not an underpayment";
-  if (tab === "request" && d.status === "packet") return "Packet pending, send it with Send Package";
   return null;
 }
+/* The system decides which claims are underpayments: paid below the contract, not denied, first level */
+/* Where the expected allowed amount comes from, and how sure the pricing engine is. Illustrative per payer.
+   Priority: site contract, then PayerPrice, then Medicare, then the last 3 months of payments. */
+const RATE_SRC = {
+  "Cascadia Mutual Health": { src: "contract", label: "your contract", conf: "High" },
+  "Summit Care Alliance": { src: "payerprice", label: "PayerPrice", conf: "Medium", doc: "PayerPrice_rate_report" },
+  "Keystone Health Partners": { src: "medicare", label: "the Medicare fee schedule", conf: "Low", doc: "Medicare_MPFS_2026_rates" },
+};
+const rateSrc = (master) => RATE_SRC[master] || { src: "history", label: "the last 3 months of payments", conf: "Low", doc: "Payment_history_3_months" };
+/* actual payment = payer allowed plus the patient's share. The demo splits the posted amount 80 / 15 / 5. */
+const payParts = (d) => { const a = d.paid || 0; const coins = r2(a * 0.15), copay = r2(a * 0.05); return { payer: r2(a - coins - copay), deductible: 0, coins, copay, noncovered: 0, actual: a }; };
+/* about 1 in 29 claims that were paid in full is overpaid, the same claims every time */
+const overOf = (d) => (d.status === "ok" && !d.appeal && d.expected && hashId(d.id) % 29 === 0 ? r2(d.expected * 0.04 + 1.5) : 0);
+/* Payers that accept appeals electronically, so a packet can be sent without building it by hand. Illustrative. */
+/* Payers that take appeals electronically: the default send method for automatic packets. Illustrative. */
+const AUTO_APPEAL = { "Illinois Blue Shield": "Availity", "Wellmark Blue Cross Blue Shield of Iowa": "Availity" };
+/* A packet can be appealed automatically when the system found everything it needs for that reason, so the AI can build it.
+   Illustrative: these reasons have their documents on file; low-confidence and second-level packets always need the biller. */
+const AUTO_READY = new Set(["den-pa", "den-doc", "den-wp", "den-dx", "escalator"]);
+const isUnder = (d) => !d.denial && apLevel(d) === 1 && ["escalator", "pta", "bundling"].includes(d.pattern);
 function apModel(chosen, tab, t) {
   const offC = t.offC || {}, offL = t.offL || {};
   const elig = chosen.filter((x) => !apBlock(x.d, tab));
   const blocked = {}; chosen.forEach((x) => { const b = apBlock(x.d, tab); if (b) (blocked[b] = blocked[b] || []).push(x); });
   const lineKeys = (x) => x.d.lines.map((l, i) => ({ l, i, b: lineBal(x.d, i), key: x.d.id + "|" + i })).filter((z) => z.b > 0);
-  const claimStake = (x) => (offC[x.d.id] ? 0 : r2(lineKeys(x).filter((z) => !offL[z.key]).reduce((s, z) => s + z.b, 0)));
-  const claimState = (x) => { if (offC[x.d.id]) return "none"; const ls = lineKeys(x), on = ls.filter((z) => !offL[z.key]).length; return on === 0 ? "none" : on === ls.length ? "all" : "some"; };
+  /* underpayments start included when the contract is on file, otherwise the biller opts in */
+  /* low-confidence underpayments start unselected, and so do contract-based ones with no contract on file */
+  const isOff = (x) => { if (offC[x.d.id] !== undefined) return offC[x.d.id]; if (!isUnder(x.d)) return false; const rs = rateSrc(x.d.master); return rs.conf === "Low" || (rs.src === "contract" && !x.d.contract); }; /* low confidence starts unselected, in the "to review" bucket */
+  const claimStake = (x) => (isOff(x) ? 0 : r2(lineKeys(x).filter((z) => !offL[z.key]).reduce((s, z) => s + z.b, 0)));
+  const claimState = (x) => { if (isOff(x)) return "none"; const ls = lineKeys(x), on = ls.filter((z) => !offL[z.key]).length; return on === 0 ? "none" : on === ls.length ? "all" : "some"; };
   const g = new Map();
-  elig.forEach((x) => { const lvl = apLevel(x.d); const k = x.d.master + "|" + (lvl === 2 ? "l2" : x.d.pattern); const r = lvl === 2 ? "Second level, first appeal denied" : PATTERN[x.d.pattern] ? PATTERN[x.d.pattern].short : "Underpaid"; const p = g.get(k) || { key: k, master: x.d.master, reason: r, level: lvl, rows: [] }; p.rows.push(x); g.set(k, p); });
-  const pk = [...g.values()].map((p) => { const inc = p.rows.filter((x) => claimStake(x) > 0); const st = inc.length === 0 ? "none" : inc.length === p.rows.length && p.rows.every((x) => claimState(x) === "all") ? "all" : "some"; return { ...p, inc, st, amt: r2(inc.reduce((s, x) => s + claimStake(x), 0)), full: r2(p.rows.reduce((s, x) => s + fullBal(x.d), 0)), soon: Math.min(...p.rows.map((x) => (x.d.daysLeft == null ? 999 : x.d.daysLeft))), method: CL_METHOD[p.master] || "PORTAL" }; }).sort((a, b) => a.soon - b.soon || b.full - a.full);
+  elig.forEach((x) => { const lvl = apLevel(x.d); const k = t.groupBy === "claim" ? x.d.id : x.d.master + "|" + (lvl === 2 ? "l2" : x.d.pattern); /* one packet per claim, or per payer and reason */ const r = lvl === 2 ? "Second level, first appeal denied" : PATTERN[x.d.pattern] ? PATTERN[x.d.pattern].short : "Underpaid"; const p = g.get(k) || { key: k, master: x.d.master, reason: r, level: lvl, rows: [] }; p.rows.push(x); g.set(k, p); });
+  const pk = [...g.values()].map((p) => { const inc = p.rows.filter((x) => claimStake(x) > 0); const under = p.level !== 2 && p.rows.every((x) => isUnder(x.d)); const ex = p.rows.find((x) => x.d.lines.some((l, i) => lineBal(x.d, i) > 0)); const exI = ex ? ex.d.lines.findIndex((l, i) => lineBal(ex.d, i) > 0) : -1; const rs = rateSrc(p.master); const why = under && ex ? `Expected ${fmt(ex.d.lineExp[exI])} for ${ex.d.lines[exI].cpt} on ${ex.d.id} from ${rs.label}, actual payment ${fmt(ex.d.lines[exI].paid)}.` : null; p = { ...p, under, why, rs, contract: rs.src === "contract" && !!(p.rows[0] && p.rows[0].d.contract), auto: p.level !== 2 && !(under && rs.conf === "Low") && p.rows[0] && AUTO_READY.has(p.rows[0].d.pattern) ? (AUTO_APPEAL[p.master] || "auto") : null }; const st = inc.length === 0 ? "none" : inc.length === p.rows.length && p.rows.every((x) => claimState(x) === "all") ? "all" : "some"; return { ...p, inc, st, amt: r2(inc.reduce((s, x) => s + claimStake(x), 0)), full: r2(p.rows.reduce((s, x) => s + fullBal(x.d), 0)), soon: Math.min(...p.rows.map((x) => (x.d.daysLeft == null ? 999 : x.d.daysLeft))), method: CL_METHOD[p.master] || "PORTAL" }; }).sort((a, b) => a.soon - b.soon || b.full - a.full);
   const ok = pk.flatMap((p) => p.inc);
   return { pk, ok, live: pk.filter((p) => p.inc.length), blocked, lineKeys, claimStake, claimState, total: r2(ok.reduce((s, x) => s + claimStake(x), 0)), anyOff: Object.values(offC).some(Boolean) || Object.values(offL).some(Boolean) };
 }
 const Box3 = ({ st, onClick, label, disabled }) => (
   <button type="button" role="checkbox" aria-checked={st === "all" ? "true" : st === "some" ? "mixed" : "false"} aria-label={label} disabled={disabled} className={"ap-cb btn " + st} onClick={(ev) => { ev.stopPropagation(); onClick(); }}>{st === "all" ? <Check size={14} /> : st === "some" ? <Minus size={14} /> : null}</button>
 );
-/* The claims table with claim and procedure checkboxes. Used in the modal and in Create Appeal Package. */
+/* The submission a procedure belongs to. For the demo, each claim has one submission. Illustrative. */
+/* Submissions on a claim, newest first. Illustrative: some claims were resubmitted after a rejection or denial. */
+const latestSubType = (d) => (d.appeal ? "Appeal" : (1 + (hashId(d.id) % 3)) > 1 ? "Corrected" : "Initial");
+const subsOf = (d) => subsOf0(d, d.appeal);
+const subsOf0 = (d, ap) => { const base0 = subsBase(d); if (!ap) return base0; return [{ date: mdy(ap.on || TODAY), method: base0[0].method, id: ap.id || "APL", status: ap.status === "Submitted" ? "Pending" : ap.status === "Won" ? "Paid" : "Denied", type: "Appeal" }, ...base0]; };
+const subsBase = (d) => { const h = hashId(d.id), n = 1 + (h % 3), base = subOf(d); const m = base.method; return Array.from({ length: n }, (_, i) => ({ date: mdy(addDays(d.dos, 3 + (n - 1 - i) * 21)), method: i === 0 ? m : ["Fax", "Waystar", "Payer portal"][(h + i) % 3], id: String(83900000 + ((h + i * 7919) * 31) % 99999), status: i === 0 ? (d.denial ? "Denied" : "Paid") : i === 1 ? "Rejected" : "Denied" })); };
+const subOf = (d) => ({ date: mdy(addDays(d.dos, 3)), method: { WAYSTAR: "Waystar", FAX: "Fax", PORTAL: "Payer portal" }[CL_METHOD[d.master] || "PORTAL"], id: String(83900000 + (hashId(d.id) * 31) % 99999) });
+/* Lets the biller flag a claim they took out of a packet, so someone follows up */
+const FlagCtx = React.createContext({ setFlag: () => {} });
+/* Saved appeal package drafts and a way to resume them. Drafts never change a claim's status. */
+const DraftsCtx = React.createContext({ drafts: [], resume: () => {} });
+function FlagControl({ d }) {
+  const { setFlag } = React.useContext(FlagCtx);
+  return d.flag
+    ? <span className="fl-on"><Flag size={14} aria-hidden="true" />Flagged<DsBtn kind="tertiary" onClick={(ev) => { ev.stopPropagation(); setFlag(d.id, false); }}>Undo</DsBtn></span>
+    : <DsBtn kind="tertiary" className="fl-btn" title="Can't finish this claim now? Flag it so someone follows up" onClick={(ev) => { ev.stopPropagation(); setFlag(d.id, true); }} prefix={<Flag size={14} aria-hidden="true" />}>Flag for follow-up</DsBtn>;
+}
+/* The claims table: claim, then submission, then procedures, with checkboxes. Used in the modal and in Create Appeal Package. */
 function ApClaimsTable({ p, m, t, setT, onOpenClaim }) {
   const [openC, setOpenC] = useState({});
+  const [openS, setOpenS] = useState({}); /* procedures open under a submission */
+  const [chg, setChg] = useState({}); /* claims where the biller is changing the submission */
+  const allOpen = p.rows.length > 0 && p.rows.every((x) => openC[x.d.id]);
   const offC = t.offC || {}, offL = t.offL || {};
   const setClaims = (rows, off) => { const c = { ...offC }, l = { ...offL }; rows.forEach((x) => { c[x.d.id] = off; if (!off) m.lineKeys(x).forEach((z) => { delete l[z.key]; }); }); setT({ offC: c, offL: l }); };
   const toggleClaim = (x) => setClaims([x], m.claimState(x) !== "none");
   const toggleLine = (x, z) => { const l = { ...offL, [z.key]: !offL[z.key] }; const c = { ...offC }; if (offC[x.d.id]) { c[x.d.id] = false; m.lineKeys(x).forEach((y) => { l[y.key] = y.key !== z.key; }); } setT({ offC: c, offL: l }); };
   const allSt = p.rows.every((x) => m.claimState(x) === "all") ? "all" : p.rows.some((x) => m.claimState(x) !== "none") ? "some" : "none";
+  /* one row per submission (the latest one to this payer for each claim), with its procedures inside */
+  const isoOf = (mdyStr) => mdyStr.replace(/(\d+)\/(\d+)\/(\d+)/, "$3-$1-$2");
   return (
-        <div className="apt" role="table" aria-label={`Claims in ${p.master}, ${p.reason}`}>
-          <div className="apt-h" role="row"><span className="apt-x" /><Box3 st={allSt} onClick={() => setClaims(p.rows, allSt !== "none")} label="Include all claims" /><span className="apt-c" role="columnheader">Claim</span><span className="apt-v" role="columnheader">At stake</span></div>
-          {p.rows.map((x) => { const ls = m.lineKeys(x), st = m.claimState(x), isOpen = !!openC[x.d.id]; return (
-            <div key={x.d.id} className="apt-g">
-              <div className={"apt-r" + (st === "none" ? " off" : "")} role="row">
-                <button type="button" className="apt-x" aria-expanded={isOpen} aria-label={`Show procedures for ${x.d.id}`} onClick={() => setOpenC({ ...openC, [x.d.id]: !isOpen })}><ChevronRight size={16} className={isOpen ? "rot" : ""} /></button>
-                <Box3 st={st} onClick={() => toggleClaim(x)} label={`Include ${x.d.id}`} />
-                <span className="apt-c" role="cell">{onOpenClaim ? <button type="button" className="link" onClick={(ev) => { ev.stopPropagation(); onOpenClaim(x.d); }}>{x.d.id}</button> : x.d.id}<span className="apt-s"> {ls.length} {ls.length === 1 ? "procedure" : "procedures"}</span>{apLevel(x.d) === 2 && <span className="apt-lv" title="First appeal was denied, so this is a second level appeal">Level 2</span>}</span>
-                <span className="apt-v" role="cell">{fmt(m.claimStake(x))} at stake</span>
-              </div>
-              {isOpen && (
-                <div className="apl" role="table" aria-label={`Procedures on ${x.d.id}`}>
-                  <div className="apl-h" role="row"><span /><span>Procedure</span><span>Status</span><span className="n">Expected</span><span className="n">Paid</span><span>Reason</span></div>
-                  {x.d.lines.map((l, i) => { const b = lineBal(x.d, i), key = x.d.id + "|" + i, inc = b > 0 && !offC[x.d.id] && !offL[key]; const den = apLevel(x.d) === 2 || !!x.d.denial; return (
-                    <div key={key} className={"apl-r" + (b > 0 ? "" : " na")} role="row">
-                      {b > 0 ? <Box3 st={inc ? "all" : "none"} onClick={() => toggleLine(x, { key })} label={`Include ${l.cpt} on ${x.d.id}`} /> : <span />}
-                      <span>{l.cpt}<span className="apt-s"> {CPT[l.cpt] || ""}</span></span>
-                      <span className="apl-st"><i className={b > 0 ? (den ? "den" : "und") : "pd"} aria-hidden="true" />{b > 0 ? (den ? "Denied" : "Underpaid") : "Paid in full"}</span>
-                      <span className="n">{fmt(x.d.lineExp[i] || 0)}</span>
-                      <span className="n">{fmt(l.paid)}</span>
-                      <span>{b > 0 ? <span className="apl-chip">{x.d.denial ? carcOf(x.d) : den ? "CO-197" : carcOf(x.d)}</span> : null}</span>
+    <div className="sbt-wrap sba" role="table" aria-label={`Submissions in ${p.master}, ${p.reason}`}>
+      <div className="sbt-tbl sba-tbl">
+        <div className="sbt-r sba-r th" role="row">
+          <button type="button" className="apt-x" aria-expanded={allOpen} aria-label={allOpen ? "Collapse all submissions" : "Expand all submissions"} title={allOpen ? "Collapse all" : "Expand all"} onClick={() => setOpenC(allOpen ? {} : Object.fromEntries(p.rows.map((x) => [x.d.id, true])))}><ChevronsUpDown size={16} /></button>
+          <Box3 st={allSt} onClick={() => setClaims(p.rows, allSt !== "none")} label="Include all submissions" />
+          <span>Claim</span><span>Created Date</span><span>Submission Date</span><span>Status</span><span className="n">Total Charges</span><span>Index</span><span>Payer</span><span>Member ID</span><span>Type</span><span className="n">At stake</span>
+        </div>
+        {p.rows.map((x) => { const st = m.claimState(x), isOpen = !!openC[x.d.id], subs = subsOf(x.d), sb = subs[0], h = hashId(x.d.id), dx = DX[h % DX.length][0]; return (
+          <React.Fragment key={x.d.id}>
+            <div className={"sbt-r sba-r" + (st === "none" ? " off" : "")} role="row">
+              <button type="button" className="apt-x" aria-expanded={isOpen} aria-label={`Show procedures for ${x.d.id}`} onClick={() => setOpenC({ ...openC, [x.d.id]: !isOpen })}><ChevronRight size={16} className={isOpen ? "rot" : ""} /></button>
+              <Box3 st={st} onClick={() => toggleClaim(x)} label={`Include ${x.d.id}`} />
+              <span className="sba-id">{onOpenClaim ? <button type="button" className="link" onClick={(ev) => { ev.stopPropagation(); onOpenClaim(x.d); }}>{x.d.id}</button> : x.d.id}</span>
+              <span>{LONG_DATE(addDays(x.d.dos, 1 + (subs.length - 1) * 21))}</span>
+              <span>{LONG_DATE(isoOf(sb.date))}</span>
+              <span><span className={"sbt-st " + sb.status.toLowerCase()}>{sb.status === "Paid" ? <CheckCircle2 size={14} aria-hidden="true" /> : sb.status === "Pending" ? <ArrowLeftRight size={14} aria-hidden="true" /> : sb.status === "Rejected" ? <AlertOctagon size={14} aria-hidden="true" /> : <Ban size={14} aria-hidden="true" />}{sb.status}</span></span>
+              <span className="n">{fmt(x.d.lines.reduce((a, l) => a + l.billed, 0))}</span>
+              <span><span className="cd-ix">Primary</span></span>
+              <span className="sbt-pay" title={x.d.plan}>{x.d.plan}</span>
+              <span>{"XQ" + String(h * 9973).slice(0, 7)}</span>
+              <span>{sb.type || (subs.length > 1 ? "Corrected" : "Initial")}</span>
+              <span className="n">{st === "none" ? <FlagControl d={x.d} /> : fmt(m.claimStake(x))}</span>
+            </div>
+            {isOpen && (
+              <div className="sbp" role="region" aria-label={`Procedures on ${x.d.id}`}>
+                <div className="sbp-tbl" role="table">
+                  <div className="sbp-r th" role="row"><span aria-hidden="true" /><Box3 st={st} onClick={() => setClaims([x], st !== "none")} label={st === "all" ? `Deselect all procedures on ${x.d.id}` : `Select all procedures on ${x.d.id}`} /><span>Procedure</span><span>Modifiers</span><span>Diagnoses</span><span>Unit Charge</span><span>Count</span><span>Total Charge</span></div>
+                  {x.d.lines.map((l, li) => { const b = lineBal(x.d, li), key = x.d.id + "|" + li, inc = b > 0 && !offC[x.d.id] && !offL[key]; return (
+                    <div key={key} className={"sbp-r" + (b > 0 ? "" : " na")} role="row">
+                      <span aria-hidden="true" />{b > 0 ? <Box3 st={inc ? "all" : "none"} onClick={() => toggleLine(x, { key })} label={`Include ${l.cpt} on ${x.d.id}`} /> : <span title="Paid as expected, nothing to appeal" />}
+                      <span>{l.cpt}</span><span>{l.cq ? "CQ" : "-"}</span><span>{dx} <span className="apt-s">+1 more</span></span><span>{fmt(l.billed / l.units)}</span><span>{l.units}</span><span>{fmt(l.billed)}</span>
                     </div>
                   ); })}
                 </div>
-              )}
-            </div>
-          ); })}
-        </div>
-  );
-}
-function ApPacket({ p, m, t, setT }) {
-  const [open, setOpen] = useState(false);
-  const offC = t.offC || {}, offL = t.offL || {};
-  const setClaims = (rows, off) => { const c = { ...offC }, l = { ...offL }; rows.forEach((x) => { c[x.d.id] = off; if (!off) m.lineKeys(x).forEach((z) => { delete l[z.key]; }); }); setT({ offC: c, offL: l }); };
-  const togglePk = () => setClaims(p.rows, p.st !== "none");
-  return (
-    <div className={"apk" + (p.st === "none" ? " off" : "")}>
-      <div className="apk-h">
-        <Box3 st={p.st} onClick={togglePk} label={`Include packet ${p.master}, ${p.reason}`} />
-        <div className="apk-t"><b>{p.master}, {p.reason}</b><span>{p.inc.length} of {p.rows.length} {cc(p.rows.length)}, {fmt(p.amt)} disputed. {p.level === 2 ? "Level 2 appeal. " : ""}Sent by {{ FAX: "fax", WAYSTAR: "Waystar", PORTAL: "payer portal" }[p.method]}.</span></div>
-        {p.soon <= 14 && <span className="xc-flag static">Due soon</span>}
+              </div>
+            )}
+          </React.Fragment>
+        ); })}
       </div>
-      <button type="button" className="apk-dis" aria-expanded={open} onClick={() => setOpen(!open)}><ChevronRight size={16} className={open ? "rot" : ""} aria-hidden="true" />Claims on this appeal ({p.rows.length})</button>
-      {open && (
-        <ApClaimsTable p={p} m={m} t={t} setT={setT} />
-      )}
     </div>
   );
 }
+/* What a packet is, in one line, under its title */
+function packetExplain(p) {
+  if (p.level === 2) return "Includes the denial letter from the first appeal and new supporting documents.";
+  if (p.under) return p.why;
+  const d = p.rows[0] && p.rows[0].d, carc = d ? carcOf(d) : "";
+  return d && d.denial ? `Denied with ${carc}${CARC_INFO[carc] ? ", " + CARC_INFO[carc].label.toLowerCase() : ""}.` : "Paid below the expected amount.";
+}
+/* A packet card in the modal, built like the Submit Claims cards: include it, see why, and turn auto-appeal on or off */
+function ApPacketCard({ p, m, t, setT, inLow }) {
+  const offC = t.offC || {}, offL = t.offL || {}, autoOff = t.autoOff || {};
+  const setClaims = (rows, off) => { const c = { ...offC }, l = { ...offL }; rows.forEach((x) => { c[x.d.id] = off; if (!off) m.lineKeys(x).forEach((z) => { delete l[z.key]; }); }); setT({ offC: c, offL: l }); };
+  const auto = p.auto && !autoOff[p.key];
+  const sw = p.auto && p.st !== "none" ? (
+    <button type="button" role="switch" aria-checked={auto} className={"asw" + (auto ? " on" : "")} title={auto ? "Everything needed was found, so Athelas AI builds this packet for you" : "You choose the documentation for this packet in Materials"} onClick={() => setT({ autoOff: { ...autoOff, [p.key]: auto } })}>
+      <span className="asw-k" aria-hidden="true" /><span className="asw-l">Auto-appeal</span>
+    </button>
+  ) : null;
+  const chips = [
+    <ClaimsChip rows={p.rows} amount={fmt(p.inc.length ? p.amt : p.full)} />,
+    p.under && <DsTag color="Orange">Underpayment</DsTag>,
+    p.under && p.rs.conf === "Low" && !inLow && <DsTag color="Neutral" title="The expected amount may be off for this plan, so this packet starts unselected">Low confidence</DsTag>,
+  ];
+  return (
+    <ExceptionCard off={p.st === "none"} lead={<Box3 st={p.st} onClick={() => setClaims(p.rows, p.st !== "none")} label={`Include packet ${p.master}, ${p.reason}`} />}
+      title={`${p.master}, ${p.reason}`} text={packetExplain(p)} textStart={<DueText p={p} />} rows={p.rows} chips={chips} action={sw}
+      />
+  );
+}
+/* "Your drafts", like a saved-items row: stacked icons, names, count, and Manage to resume one */
+/* Short wording for why claims can't be appealed, with what to do next */
+const ERR_COPY = [
+  ["No payer decision yet", "No payer decision yet", "Appeal once the payer decides."],
+  ["Payment is still being posted", "Payment still posting", "Appeal once the payment posts."],
+  ["Not submitted to the payer yet", "Not submitted yet", "Submit the claim first."],
+  ["Payer decision is inconclusive", "Decision inconclusive", "Check the EOB first."],
+  ["Has submission errors", "Submission errors", "Fix the errors, then submit."],
+  ["Balance needs review", "Balance needs review", "Review the balance first."],
+  ["Appeal window closed", "Appeal window closed", "The payer no longer accepts appeals for these."],
+  ["An appeal is already open", "Appeal already open", "Wait for the payer's response."],
+  ["No balance remains", "No balance left", "Nothing left to recover."],
+  ["Appeal won", "Appeal won", "Nothing left to recover."],
+  ["Overpaid", "Overpaid", "The payer paid more than expected."],
+];
+const errCopy = (why) => { const f = ERR_COPY.find(([k]) => why.startsWith(k)); return f ? [f[1], f[2]] : [why, ""]; };
 function AppealsDetail({ rows, o, set }) {
-  const tab = o.tab || apDefaultTab(rows);
+  const tab = "send";
   const t = (o.t || {})[tab] || {};
   const setT = (p) => set({ t: { ...(o.t || {}), [tab]: { ...t, ...p } } });
   const m = apModel(rows, tab, t);
+  const autoOff = t.autoOff || {};
+  const nAuto = m.live.filter((p) => p.auto && !autoOff[p.key]).length, nPrep = m.live.length - nAuto;
+  const lowPk = m.pk.filter((p) => p.under && p.rs.conf === "Low"), nReady = m.live.filter((p) => !(p.under && p.rs.conf === "Low")).length, nErr = Object.values(m.blocked).reduce((a, r) => a + r.length, 0);
   return (
     <>
-      <div className="ap-tabs" role="tablist" aria-label="Appeal type">
-        {AP_TABS.map(([v, l]) => <button key={v} type="button" role="tab" aria-selected={tab === v} className={"ap-tab" + (tab === v ? " on" : "")} onClick={() => set({ tab: v })}>{l}</button>)}
-      </div>
-      <p className="ad-desc">{AP_TABS.find((x) => x[0] === tab)[2]}</p>
-      {tab === "under" && (
-        <div className="ad-sec">
-          <div className="ad-k">Ask the payer for</div>
-          <div className="ad-seg" role="radiogroup" aria-label="Ask the payer for">
-            {[["appeal", "An appeal"], ["repay", "Lump-sum repayment"], ["rate", "Rate review"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={(t.ask || "appeal") === v} className={"ad-segb" + ((t.ask || "appeal") === v ? " on" : "")} onClick={() => setT({ ask: v })}>{l}</button>)}
-          </div>
-        </div>
-      )}
-      {tab === "request" && m.ok.length > 0 && <label className="ad-fld wide"><span className="ad-sh">Comment for the appeals team (required)</span><span className="tf-f ad-area"><textarea rows={3} value={t.comment || ""} onChange={(ev) => setT({ comment: ev.target.value })} placeholder="What should the team know? For example, the contract rate the payer missed." aria-label="Comment for the appeals team" /></span></label>}
       {m.pk.length > 0 ? (
         <div className="ad-sec">
-          <div className="ap-sumrow"><div className="ad-sh">{m.live.length} of {m.pk.length} {m.pk.length === 1 ? "packet" : "packets"}, {fmt(m.total)} disputed</div><button type="button" className="link" disabled={!m.anyOff} onClick={() => setT({ offC: {}, offL: {} })}>Select all</button></div>
-          {m.pk.map((p) => <ApPacket key={tab + p.key} p={p} m={m} t={t} setT={setT} />)}
+          <div className="ap-sumrow"><h4 className="ap-h"><button type="button" className="ap-hb" aria-expanded={!!o.openReady} aria-controls="ap-pk-list" onClick={() => set({ openReady: !o.openReady })}><ChevronDown size={18} className={o.openReady ? "" : "rot-n"} aria-hidden="true" />{nReady} {nReady === 1 ? "packet" : "packets"} ready</button></h4>
+            <div className="ad-seg ap-grp" role="radiogroup" aria-label="Create packets">
+              {[["reason", "By payer and reason"], ["claim", "One per claim"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={(t.groupBy || "reason") === v} className={"ad-segb" + ((t.groupBy || "reason") === v ? " on" : "")} onClick={() => setT({ groupBy: v, autoOff: {} })}>{l}</button>)}
+            </div></div>
+          {o.openReady && <div id="ap-pk-list" className="ap-pk-list">{m.pk.filter((p) => !(p.under && p.rs.conf === "Low")).map((p) => <ApPacketCard key={p.key} p={p} m={m} t={t} setT={setT} />)}</div>}
         </div>
-      ) : <div className="ad-why"><AlertTriangle size={16} aria-hidden="true" /><span>None of the selected claims can be appealed this way.</span></div>}
+      ) : <div className="ad-why"><AlertTriangle size={16} aria-hidden="true" /><span>None of the selected claims can be appealed.</span></div>}
+      {m.pk.some((p) => p.under && p.rs.conf === "Low") && (
+        <div className="ad-sec">
+          <h4 className="ap-h"><button type="button" className="ap-hb" aria-expanded={o.openReview !== false} aria-controls="ap-pk-review" onClick={() => set({ openReview: o.openReview === false })}><ChevronDown size={18} className={o.openReview !== false ? "" : "rot-n"} aria-hidden="true" />{lowPk.length} {lowPk.length === 1 ? "packet" : "packets"} to review</button></h4>
+          {o.openReview !== false && <div id="ap-pk-review" className="ap-pk-list">{lowPk.map((p) => <ApPacketCard key={p.key} p={p} m={m} t={t} setT={setT} inLow />)}</div>}
+        </div>
+      )}
       {Object.entries(m.blocked).length > 0 && (
         <div className="ad-sec">
-          <div className="ad-sh">{Object.values(m.blocked).reduce((s, r) => s + r.length, 0)} claims can't be appealed</div>
-          {Object.entries(m.blocked).map(([why, rs]) => <ExceptionCard key={why} title={why} label="Skipped:" rows={rs} />)}
+          <h4 className="ap-h"><button type="button" className="ap-hb" aria-expanded={o.openErr !== false} aria-controls="ap-pk-err" onClick={() => set({ openErr: o.openErr === false })}><ChevronDown size={18} className={o.openErr !== false ? "" : "rot-n"} aria-hidden="true" />{nErr} {nErr === 1 ? "error" : "errors"}</button></h4>
+          {o.openErr !== false && (
+            <div id="ap-pk-err" className="ap-pk-list" role="list" aria-label="Claims that can't be appealed">
+              {Object.entries(m.blocked).sort((a, b) => b[1].length - a[1].length).map(([why, rs]) => { const [ttl, hint] = errCopy(why); return (
+                <div key={why} role="listitem" className="errc"><ExceptionCard lead={<AlertCircle size={18} className="errl-ic" aria-hidden="true" />} title={ttl} text={hint} rows={rs} chips={[<ClaimsChip rows={rs} />]} /></div>
+              ); })}
+            </div>
+          )}
         </div>
       )}
     </>
@@ -1198,12 +1370,14 @@ const docTabOf = (cat) => (["Patient", "Chart Note", "Medical File", "Fax"].incl
 /* Illustrative documents, the same every time */
 function packetDocs(p, mode) {
   const pay = p.master.split(" ").slice(0, 2).join("_");
-  const docs = [{ id: "contract", name: `${pay}_Agreement_2024_excerpt.pdf`, cat: "Contract", up: "11/16/2026" }];
-  if (mode === "under") docs.push({ id: "fee", name: `${pay}_Fee_Schedule_2026.pdf`, cat: "Contract", up: "11/16/2026" }, { id: "var", name: `Variance_worksheet_${slug(p.reason)}.pdf`, cat: "Other", up: mdy(TODAY), ai: true });
+  const rs = rateSrc(p.master), useContract = !p.under || rs.src === "contract";
+  const docs = useContract ? [{ id: "contract-full", name: `${pay}_Provider_Agreement_2024.pdf`, cat: "Contract", up: "03/02/2024" }, { id: "contract", name: `${pay}_Agreement_2024_excerpt.pdf`, cat: "Contract", up: "11/16/2026" }] : [{ id: "rate-ev", name: `${rs.doc}_${pay}.pdf`, cat: "Other", up: mdy(TODAY), ai: true }];
+  if (p.under && useContract) docs.push({ id: "fee", name: `${pay}_Fee_Schedule_2026.pdf`, cat: "Contract", up: "11/16/2026" });
+  if (p.under) docs.push({ id: "var", name: `Variance_worksheet_${slug(p.reason)}.pdf`, cat: "Other", up: mdy(TODAY), ai: true });
   p.rows.forEach((x, i) => {
     docs.push({ id: "835-" + x.d.id, name: `835-${702301 + hashId(x.d.id) % 9000}_${x.d.id}.pdf`, cat: "Remittance", up: mdy(x.d.remitDate || TODAY) });
-    if (mode === "send") docs.push({ id: "note-" + x.d.id, name: `Chart_note_${x.d.id}.pdf`, cat: "Chart Note", up: mdy(x.d.dos) });
-    if (mode === "send" && i < 3) docs.push({ id: "mr-" + x.d.id, name: `Medical_record_${x.d.id}.pdf`, cat: "Medical File", up: mdy(x.d.dos) });
+    if (!p.under) docs.push({ id: "note-" + x.d.id, name: `Chart_note_${x.d.id}.pdf`, cat: "Chart Note", up: mdy(x.d.dos) });
+    if (!p.under && i < 3) docs.push({ id: "mr-" + x.d.id, name: `Medical_record_${x.d.id}.pdf`, cat: "Medical File", up: mdy(x.d.dos) });
     if (x.d.denial) docs.push({ id: "eob-" + x.d.id, name: `EOB_denial_${x.d.id}.pdf`, cat: "Fax", up: mdy(x.d.remitDate) });
     if (x.d.pattern === "den-pa" && i < 6) docs.push({ id: "pa-" + x.d.id, name: `Prior_auth_${x.d.id}.pdf`, cat: "Patient", up: mdy(x.d.dos) });
     if (x.d.pattern === "den-doc" || x.d.pattern === "den-mr") docs.push({ id: "mr2-" + x.d.id, name: `Medical_record_${x.d.id}.pdf`, cat: "Medical File", up: mdy(x.d.dos) });
@@ -1235,11 +1409,12 @@ function packetValues(p) {
     provider: "Cascade Physical Therapy", tin: "12-3456789 / 1234567890", contact: "Appeals Team", phone: "(860) 555-0187", address: "100 Main Street, Suite 200, Hartford, CT 06103",
   };
 }
-function letterText(p, mode, ask) {
+function letterText(p, ctx) {
   const v = packetValues(p), n = p.rows.length, den = !!p.rows[0].d.denial;
-  const subj = mode === "under" && ask === "repay" ? "Repayment request" : mode === "under" && ask === "rate" ? "Rate review request" : den ? "Appeal of denied claims" : p.level === 2 ? "Second-level appeal" : "Underpayment dispute";
-  const askLine = mode === "under" && ask === "repay" ? `Please send one repayment of ${v.amount} for these claims within 30 days.` : mode === "under" && ask === "rate" ? "Please review the rate applied to these claims against our contract." : `Please reprocess these claims ${den ? "and pay them" : "at the contracted rate and remit the difference"} within 30 days.`;
-  return `Re: ${subj}, ${n} ${cc(n)}\n\nTo the Provider Disputes Department, ${v.payer}:\n\n${v.explain}\n\nAn itemized worksheet lists each claim, remittance, ${den ? "billed amount and denial reason" : "contracted amount, paid amount, and shortfall"}. Total ${den ? "in dispute" : "shortfall"}: ${v.amount}.\n\n${askLine} Supporting documents are attached.\n\n${v.provider}, Revenue Cycle`;
+  const subj = den ? "Appeal of denied claims" : p.level === 2 ? "Second-level appeal" : "Underpayment dispute";
+  const askLine = `Please reprocess these claims ${den ? "and pay them" : "at the contracted rate and remit the difference"} within 30 days.`;
+  const extra = (ctx || "").trim() ? `\n\n${ctx.trim()}` : "";
+  return `Re: ${subj}, ${n} ${cc(n)}\n\nTo the Provider Disputes Department, ${v.payer}:\n\n${v.explain}${extra}\n\nAn itemized worksheet lists each claim, remittance, ${den ? "billed amount and denial reason" : "contracted amount, paid amount, and shortfall"}. Total ${den ? "in dispute" : "shortfall"}: ${v.amount}.\n\n${askLine} Supporting documents are attached.\n\n${v.provider}, Revenue Cycle`;
 }
 /* Claim submission shown as a document, like the claim's submission view. Illustrative values, fixed per claim. */
 const DX = [["M25.512", "Pain in left shoulder"], ["M54.50", "Low back pain, unspecified"], ["M25.561", "Pain in right knee"], ["S83.511A", "Sprain of ACL of right knee, initial"]];
@@ -1256,7 +1431,7 @@ function ClaimDoc({ d }) {
   const [closed, setClosed] = useState({});
   const toggle = (k) => setClosed((c) => ({ ...c, [k]: !c[k] }));
   const h = hashId(d.id), [first, last] = d.name.split(" ");
-  const st = d.denial ? (d.denial.kind === "partial" ? "Partially denied" : "Denied") : d.status === "underpaid" ? "Underpaid" : "Paid";
+  const st = d.denial ? (d.denial.kind === "partial" ? "Partially denied" : "Denied") : "Paid";
   const dob = `${String(1 + (h % 12)).padStart(2, "0")}/${String(1 + (h % 27)).padStart(2, "0")}/${1950 + (h % 50)}`;
   const zip = String(10000 + (h * 7) % 89999), dx = DX[h % DX.length], spouse = h % 4 === 0;
   const npi = (s) => String(1000000000 + (hashId(s) * 104729) % 899999999);
@@ -1300,27 +1475,27 @@ function ClaimMini({ rows, onOpen }) {
   return (
     <div className="apt">
       <div className="apt-h"><span className="apt-c">Claim</span><span className="apt-v">At stake</span></div>
-      {rows.map((x) => { const n = x.d.lines.filter((l, i) => lineBal(x.d, i) > 0).length; return <div key={x.d.id} className="apt-r"><span className="apt-c">{onOpen ? <button type="button" className="link" onClick={(ev) => { ev.stopPropagation(); onOpen(x.d); }}>{x.d.id}</button> : x.d.id}<span className="apt-s"> {n} {n === 1 ? "procedure" : "procedures"}</span>{apLevel(x.d) === 2 && <span className="apt-lv">Level 2</span>}</span><span className="apt-v">{fmt(fullBal(x.d))} at stake</span></div>; })}
+      {rows.map((x) => { const n = x.d.lines.filter((l, i) => lineBal(x.d, i) > 0).length; return <div key={x.d.id} className="apt-r"><span className="apt-c">{onOpen ? <button type="button" className="link" onClick={(ev) => { ev.stopPropagation(); onOpen(x.d); }}>{x.d.id}</button> : x.d.id}<span className="apt-s"> {n} {n === 1 ? "procedure" : "procedures"}</span></span><span className="apt-v">{fmt(fullBal(x.d))} at stake</span></div>; })}
     </div>
   );
 }
-function DocTable({ docs, off, onToggle, onAll, onOpen, onUpload }) {
+function DocTable({ docs, off, onToggle, onAll, onOpen, onUpload, manual, uploadInBar }) { /* manual: the biller picks, so no AI tags and unselected rows are not greyed */
   const [tab, setTab] = useState("all"), [q, setQ] = useState(""), [search, setSearch] = useState(false);
   const list = docs.filter((d) => (tab === "all" || docTabOf(d.cat) === tab) && (!q || d.name.toLowerCase().includes(q.toLowerCase())));
   const on = list.filter((d) => !off[d.id]).length, st = on === list.length && list.length ? "all" : on ? "some" : "none";
   return (
     <div className="bd-docs">
-      <label className="ad-drop"><input type="file" multiple onChange={(ev) => { onUpload([...ev.target.files].map((f) => f.name)); ev.target.value = ""; }} /><Upload size={18} aria-hidden="true" /><span>Drop files here or <u>browse files</u></span></label>
       <div className="bd-tabs">
         <div className="bd-tl" role="tablist" aria-label="Document type">{DOC_TABS.map(([v, l]) => <button key={v} type="button" role="tab" aria-selected={tab === v} className={"bd-t" + (tab === v ? " on" : "")} onClick={() => setTab(v)}>{l}</button>)}</div>
+        {uploadInBar && <label className="dsbtn neutral s uc-rep"><Upload size={16} aria-hidden="true" />Upload<input type="file" multiple onChange={(ev) => { onUpload([...ev.target.files].map((f) => f.name)); ev.target.value = ""; }} aria-label="Upload documents" /></label>}
         {search ? <span className="tf-f bd-q"><input autoFocus value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Search files" aria-label="Search files" onBlur={() => { if (!q) setSearch(false); }} /></span> : <button type="button" className="dsm-x" aria-label="Search files" onClick={() => setSearch(true)}><Search size={16} /></button>}
       </div>
-      <div className="bd-tbl" role="table" aria-label="Documents">
+      <div className="bd-tbl" role="table" aria-label="Documents" tabIndex={0}>
         <div className="bd-r h" role="row"><Box3 st={st} label="Include all files" onClick={() => onAll(list.map((d) => d.id), st !== "none")} /><span>File</span><span>Category</span><span>Uploaded</span></div>
         {list.map((d) => (
-          <div key={d.id} className={"bd-r" + (off[d.id] ? " off" : "")} role="row">
+          <div key={d.id} className={"bd-r" + (off[d.id] && !manual ? " off" : "")} role="row">
             <Box3 st={off[d.id] ? "none" : "all"} label={`Include ${d.name}`} onClick={() => onToggle(d.id)} />
-            <span className="bd-f"><span className="bd-pdf">PDF</span><button type="button" className="link" onClick={() => onOpen(d)}>{d.name}</button>{d.ai && <span className="bd-ai"><Sparkles size={12} aria-hidden="true" />AI</span>}</span>
+            <span className="bd-f"><span className="bd-pdf">PDF</span><button type="button" className="link" onClick={() => onOpen(d)}>{d.name}</button>{d.ai && !manual && <span className="bd-ai"><Sparkles size={12} aria-hidden="true" />AI</span>}</span>
             <span>{d.cat}</span><span>{d.up}</span>
           </div>
         ))}
@@ -1330,19 +1505,18 @@ function DocTable({ docs, off, onToggle, onAll, onOpen, onUpload }) {
   );
 }
 /* "+N" button that lists the rest of the documentation pills */
-function SgMore({ rest }) {
-  const [open, setOpen] = useState(false);
-  const ref = usePop(open, () => setOpen(false));
-  return (
-    <span className="popwrap" ref={ref} onKeyDown={(ev) => { if (open && ev.key === "Escape") { ev.stopPropagation(); setOpen(false); } }}>
-      <button type="button" className="bd-sg-m" aria-haspopup="true" aria-expanded={open} aria-label={`Show ${rest.length} more`} onClick={() => setOpen(!open)}>+{rest.length}<ChevronDown size={12} aria-hidden="true" /></button>
-      {open && <ul className="menu xc-menu" role="list">{rest.map((t) => <li key={t} className="xc-mi">{t}</li>)}</ul>}
-    </span>
-  );
-}
 /* Outlined Text Field (Design System 3.0, node 67:9774): label above, 36px box, helper text below.
    Types used here: text, date, currency, select, phone and area (Text Area – Outline). */
 let DSF_N = 0; /* unique ids for labels */
+/* Search Field – Outline (Design System 3.0, node 70:14411), size S, used without its label */
+function DsSearch({ value, onChange, placeholder = "Search", ariaLabel, className = "" }) {
+  return (
+    <div className={"dss " + className}>
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={ariaLabel || placeholder} />
+      {value ? <button type="button" className="dss-x" aria-label="Clear search" onClick={() => onChange("")}><X size={14} /></button> : <Search size={16} className="dss-ic" aria-hidden="true" />}
+    </div>
+  );
+}
 function DsField({ label, value, onChange, type = "text", options, disabled, wide, helper, error, rows = 3 }) {
   const id = useMemo(() => "dsf-" + slug(label) + "-" + (++DSF_N), []);
   const ch = (v) => onChange && onChange(v);
@@ -1450,34 +1624,39 @@ const PAYER_CONTACT = {
   "Iowa Blue Shield": { address: "PO Box 1290", city: "Des Moines", state: "IA", zip: "50305", fax: "(515) 555-0131", email: "appeals@iabs.example" },
 };
 const defaultMethod = (p) => ({ FAX: "fax", WAYSTAR: "portal", PORTAL: "portal" }[p.method] || "mail");
-const sendIssue = (v) => (v.m === "mail" && !(v.address && v.city && v.state && v.zip) ? "Needs a mailing address" : v.m === "fax" && !(v.fax || "").replace(/\D/g, "").length ? "Needs a fax number" : v.m === "email" && !/.+@.+\..+/.test(v.email || "") ? "Needs an email address" : null);
-const sendLabel = (v, p) => (v.m === "mail" ? `Paper mail to ${v.address}, ${v.city}` : v.m === "fax" ? `Fax to ${v.fax}` : v.m === "email" ? `Email to ${v.email}` : v.m === "portal" ? `${p.method === "WAYSTAR" ? "Waystar" : "Payer portal"} upload` : "Download only, you send it");
+const sendIssue = (v) => (!v.m ? "Choose how to send it" : v.m === "mail" && !(v.address && v.city && v.state && v.zip) ? "Needs a mailing address" : v.m === "fax" && !(v.fax || "").replace(/\D/g, "").length ? "Needs a fax number" : v.m === "email" && !/.+@.+\..+/.test(v.email || "") ? "Needs an email address" : null);
+/* Illustrative sending costs for the site: postage and printing for mail, per page for fax */
+const sendCost = (v, pages) => (v.m === "mail" ? r2(0.85 + 0.06 * pages) : v.m === "fax" ? r2(0.12 * pages) : 0);
+const sendLabel = (v, p) => (v.m === "auto" ? `Auto-appeal through ${v.via}` : v.m === "mail" ? `Paper mail to ${v.address}, ${v.city}` : v.m === "fax" ? `Fax to ${v.fax}` : v.m === "email" ? `Email to ${v.email}` : v.m === "portal" ? `${p.method === "WAYSTAR" ? "Waystar" : "Payer portal"} upload` : "Download only, you send it");
 function ReviewPacket({ p, v, setV, items, moveItem, activity, open, toggle }) {
   const [drag, setDrag] = useState(null);
   const issue = sendIssue(v);
   const totalPages = items.reduce((s, it) => s + it.pages, 0);
+  const cost = sendCost(v, totalPages);
   return (
     <div className="rv">
       <div className="rv-sec">
-        <button type="button" className="rv-h" aria-expanded={open.send} onClick={() => toggle("send")}><b>Send by</b>{issue ? <span className="xc-held">{issue}</span> : <span className="rv-sub">{sendLabel(v, p)}</span>}<ChevronDown size={16} className={open.send ? "" : "rot-n"} aria-hidden="true" /></button>
+        <button type="button" className="rv-h" aria-expanded={open.send} onClick={() => toggle("send")}><ChevronRight size={16} className={open.send ? "rot" : ""} aria-hidden="true" /><b>Send by</b>{!v.m ? null : issue ? <span className="xc-held">{issue}</span> : <span className="rv-sub">{v.m === "portal" ? (p.method === "WAYSTAR" ? "Waystar" : "Payer portal") : SEND_METHODS.find((x) => x[0] === v.m)[1]}{cost ? `, ${fmt(cost)}` : ""}</span>}</button>
         {open.send && (
-          <div className="rv-b" role="radiogroup" aria-label={`Send ${p.master} packet by`}>
+          <div className="rv-b"><div className="rv-grid" role="radiogroup" aria-label={`Send ${p.master} packet by`}>
             {SEND_METHODS.map(([m, l]) => (
               <div key={m} className="rv-opt">
                 <button type="button" role="radio" aria-checked={v.m === m} className={"adj-r pr-r" + (v.m === m ? " on" : "")} onClick={() => setV({ m })}>
                   <span className={"pr-rd" + (v.m === m ? " on" : "")} aria-hidden="true" />
                   <span className="adj-l col"><span>{l}{m === defaultMethod(p) && <span className="adj-sug">Payer default</span>}</span><span className="adj-d">{m === "mail" ? "Printed and mailed to the payer's appeals address." : m === "fax" ? "Faxed to the payer's appeals line." : m === "email" ? "Sent as a PDF attachment." : m === "portal" ? `Uploaded to ${p.method === "WAYSTAR" ? "Waystar" : "the payer portal"} for you.` : "Download the PDF and send it yourself."}</span></span>
                 </button>
-                {v.m === m && m === "mail" && <div className="fxg rv-in"><DsField label="Address" value={v.address || ""} onChange={(x) => setV({ address: x })} wide /><DsField label="City" value={v.city || ""} onChange={(x) => setV({ city: x })} /><DsField label="State" value={v.state || ""} onChange={(x) => setV({ state: x })} /><DsField label="ZIP code" value={v.zip || ""} onChange={(x) => setV({ zip: x })} /></div>}
-                {v.m === m && m === "fax" && <div className="fxg rv-in"><DsField label="Fax number" type="phone" value={v.fax || ""} onChange={(x) => setV({ fax: x })} error={issue} /></div>}
-                {v.m === m && m === "email" && <div className="fxg rv-in"><DsField label="Email" value={v.email || ""} onChange={(x) => setV({ email: x })} error={issue} /></div>}
               </div>
             ))}
+          </div>
+                {v.m === "mail" && <div className="fxg rv-in"><DsField label="Address" value={v.address || ""} onChange={(x) => setV({ address: x })} wide /><DsField label="City" value={v.city || ""} onChange={(x) => setV({ city: x })} /><DsField label="State" value={v.state || ""} onChange={(x) => setV({ state: x })} /><DsField label="ZIP code" value={v.zip || ""} onChange={(x) => setV({ zip: x })} /></div>}
+                {v.m === "fax" && <div className="fxg rv-in"><DsField label="Fax number" type="phone" value={v.fax || ""} onChange={(x) => setV({ fax: x })} error={issue} /></div>}
+                {v.m === "email" && <div className="fxg rv-in"><DsField label="Email" value={v.email || ""} onChange={(x) => setV({ email: x })} error={issue} /></div>}
+            {cost > 0 && !issue && <div className="ds-alert info" role="note"><Info size={16} aria-hidden="true" /><span><b>{fmt(cost)}</b> {v.m === "mail" ? "covers postage and printing to mail this packet." : "covers the per-page fax fee for this packet."} Illustrative cost.</span></div>}
           </div>
         )}
       </div>
       <div className="rv-sec">
-        <button type="button" className="rv-h" aria-expanded={open.order} onClick={() => toggle("order")}><b>Packet order</b><span className="rv-sub">{items.length} files, {totalPages} pages</span><ChevronDown size={16} className={open.order ? "" : "rot-n"} aria-hidden="true" /></button>
+        <button type="button" className="rv-h" aria-expanded={open.order} onClick={() => toggle("order")}><ChevronRight size={16} className={open.order ? "rot" : ""} aria-hidden="true" /><b>Packet order</b><span className="rv-sub">{items.length} files, {totalPages} pages</span></button>
         {open.order && (
           <div className="rv-b">
             <div className="rv-tbl" role="table" aria-label="Packet order">
@@ -1495,7 +1674,7 @@ function ReviewPacket({ p, v, setV, items, moveItem, activity, open, toggle }) {
         )}
       </div>
       <div className="rv-sec">
-        <button type="button" className="rv-h" aria-expanded={open.act} onClick={() => toggle("act")}><b>Activity</b><span className="rv-sub">{activity.length} events</span><ChevronDown size={16} className={open.act ? "" : "rot-n"} aria-hidden="true" /></button>
+        <button type="button" className="rv-h" aria-expanded={open.act} onClick={() => toggle("act")}><ChevronRight size={16} className={open.act ? "rot" : ""} aria-hidden="true" /><b>Activity</b><span className="rv-sub">{activity.length} events</span></button>
         {open.act && (
           <ol className="rv-log">
             {activity.map((a, i) => <li key={i}><span className={"rv-dot" + (a.ai ? " ai" : "")} aria-hidden="true">{a.ai ? <Sparkles size={12} /> : <span />}</span><span className="rv-lt"><b>{a.who}</b> {a.what}</span><span className="rv-time">{a.when}</span></li>)}
@@ -1542,14 +1721,15 @@ function StepJump({ steps, current, onPick }) {
     </span>
   );
 }
-function AppealBuilder({ ids, claims, mode, ask, initOffL, onCancel, onSubmit, onDone }) {
+function AppealBuilder({ ids, claims, mode, ask, initOffL, restore, initAutoOff, startReview, initGroupBy, initSub, onCancel, onSubmit, onDone, onSave }) {
   const rows = useMemo(() => claims.filter((d) => ids.includes(d.id)).map((d) => ({ d })), [ids]);
-  const [cl, setCl] = useState({ offC: {}, offL: initOffL || {} }); /* claim and procedure choices, carried over from the modal */
-  const cm = apModel(rows, mode === "under" ? "under" : "send", cl);
+  const [cl, setCl] = useState({ offC: {}, offL: initOffL || {}, groupBy: initGroupBy || "reason", sub: initSub || {} }); /* claim and procedure choices and grouping, carried over from the modal */
+  const cm = apModel(rows, "send", cl);
   const pk = cm.pk.map((p) => ({ ...p, all: p.rows, rows: p.inc })); /* rows = claims still included */
-  const [S, setS] = useState({ off: {}, docOff: {}, skip: {}, open: {}, extra: {}, letters: {}, lv: {}, pf: {}, order: {}, send: {}, ropen: {}, fb: null });
+  const [S, setS] = useState(() => { const base = { off: {}, docOff: {}, skip: {}, open: {}, extra: {}, letters: {}, lv: {}, pf: {}, order: {}, send: {}, ropen: {}, ctx: {}, ctxOpen: {}, cfile: {}, autoOff: { ...(initAutoOff || {}) }, fb: null }; if (restore) Object.keys(restore).forEach((k) => { base[k] = { ...base[k], ...restore[k] }; }); return base; }) /* a resumed packet comes back with its choices */;
   const set = (k, v) => setS((s) => ({ ...s, [k]: { ...s[k], ...v } }));
   const [active, setActive] = useState(null); /* no packet is selected until the user picks one */
+  useEffect(() => { if (startReview && pk[0]) { setActive(pk[0].key); setPanel({ key: pk[0].key, tab: "package", file: null }); } }, []);
   const [panel, setPanel] = useState(null); /* { key, tab, file } */
   /* the left menu follows the scroll: the packet at the top of the list is highlighted */
   const mainRef = useRef(null), raf = useRef(0);
@@ -1566,36 +1746,42 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, onCancel, onSubmit, o
       setSpy(cur);
     });
   };
-  const [step, setStep] = useState("build");
+  const [step, setStep] = useState(startReview ? "review" : "build");
   const [navW, setNavW] = useState(280), [panW, setPanW] = useState(null); /* column widths the user can drag */
   const bodyRef = useRef(null);
   const docsOf = (p) => [...packetDocs(p, mode), ...((S.extra[p.key]) || [])];
   const live = pk.filter((p) => !S.off[p.key] && p.rows.length);
-  const docCount = (p) => docsOf(p).filter((d) => !S.docOff[p.key + "|" + d.id]).length;
+  const isAuto = (p) => !!p.auto && !S.autoOff[p.key]; /* AI builds the whole packet */
+  const ctxOpen = (p) => (S.ctxOpen[p.key] !== undefined ? !!S.ctxOpen[p.key] : !!(S.ctx[p.key] || "").trim()); /* context field opens on demand */
+  const isAutoNow = isAuto;
+  const autoPk = live.filter(isAuto), prepPk = pk.filter((p) => !isAuto(p));
+  /* automatic packets start with every document selected; manual packets start with none */
+  const docOffOf = (p, id) => { const v = S.docOff[p.key + "|" + id]; return v !== undefined ? v : !isAutoNow(p); };
+  const docCount = (p) => docsOf(p).filter((d) => !docOffOf(p, d.id)).length;
   const totalDocs = live.reduce((s, p) => s + docCount(p), 0);
   const total = r2(live.reduce((s, p) => s + p.amt, 0));
   const nClaims = live.reduce((s, p) => s + p.rows.length, 0);
-  const verb = mode === "under" && ask === "repay" ? "repayment requests" : mode === "under" && ask === "rate" ? "rate review requests" : "packets";
-  const offMap = (p) => Object.fromEntries(docsOf(p).map((d) => [d.id, !!S.docOff[p.key + "|" + d.id]]));
-  const sec = (p, k) => !!S.open[p.key + "|" + k];
+  const verb = "packets";
+  const offMap = (p) => Object.fromEntries(docsOf(p).map((d) => [d.id, docOffOf(p, d.id)]));
+  const sec = (p, k) => { const v = S.open[p.key + "|" + k]; return v !== undefined ? !!v : k === "docs" && !isAuto(p); }; /* manual packets open Documentation first */
   const toggleSec = (p, k) => set("open", { [p.key + "|" + k]: !sec(p, k) });
   /* selecting a card always shows the right column */
   const openPanel = (p, tab) => { if (S.off[p.key]) return; setActive(p.key); setPanel((cur) => ({ key: p.key, tab: tab || (cur && cur.key === p.key ? cur.tab : "package"), file: cur && cur.key === p.key && !tab ? cur.file : null })); }; /* a newly selected card always opens on Package; the selected card keeps its tab */
-  const closePanel = () => { if (step === "review") return; setPanel(null); setActive(null); }; /* in review the package always stays open */
+  const closePanel = () => { setPanel(null); setActive(null); }; /* same preview behavior in both steps */
   const pp = panel && pk.find((p) => p.key === panel.key);
   /* the package is one PDF: cover letter, payer form, then every document still included */
   /* files in the package, in the order the user set */
-  const formOnOf = (p) => !(mode === "under" && ask && ask !== "appeal") && !S.skip[p.key + "|form"];
+  const formOnOf = (p) => !S.skip[p.key + "|form"];
   const itemsOf = (p) => {
     const its = [];
-    if (!S.skip[p.key + "|letter"]) its.push({ id: "letter", name: "Cover letter", pages: 1, size: "47 KB" });
+    if (!S.skip[p.key + "|letter"] && docCount(p) > 0) its.push({ id: "letter", name: "Cover letter", pages: 1, size: "47 KB" });
     if (formOnOf(p)) its.push({ id: "form", name: (S.pf[p.key] || {}).type || (p.level === 2 ? FORM_TYPES[2] : FORM_TYPES[0]), pages: 2, size: "112 KB" });
-    docsOf(p).filter((d) => !S.docOff[p.key + "|" + d.id]).forEach((d) => { const h = hashId(d.id); its.push({ id: d.id, name: d.name, pages: 1 + (h % 3), size: 60 + (h % 400) + " KB", doc: d }); });
+    docsOf(p).filter((d) => !docOffOf(p, d.id)).forEach((d) => { const h = hashId(d.id); its.push({ id: d.id, name: d.name, pages: 1 + (h % 3), size: 60 + (h % 400) + " KB", doc: d }); });
     const ord = S.order[p.key] || [];
     return [...ord.map((id) => its.find((x) => x.id === id)).filter(Boolean), ...its.filter((x) => !ord.includes(x.id))];
   };
   const moveItem = (p) => (id, to) => { const ids = itemsOf(p).map((x) => x.id).filter((x) => x !== id); ids.splice(to, 0, id); set("order", { [p.key]: ids }); };
-  const sendOf = (p) => ({ m: defaultMethod(p), ...(PAYER_CONTACT[p.master] || {}), ...(S.send[p.key] || {}) });
+  const sendOf = (p) => ({ m: isAuto(p) ? (AUTO_APPEAL[p.master] ? "portal" : defaultMethod(p)) : null, ...(PAYER_CONTACT[p.master] || {}), ...(S.send[p.key] || {}) });
   const activityOf = (p) => {
     const a = [{ who: "Lorenza Ramirez", what: `started this packet for ${p.rows.length} ${cc(p.rows.length)}`, when: "Today, 9:12 AM" }];
     a.push({ ai: true, who: "Athelas AI", what: `selected ${docsOf(p).length} documents`, when: "Today, 9:12 AM" });
@@ -1604,28 +1790,51 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, onCancel, onSubmit, o
     if (S.skip[p.key + "|letter"]) a.push({ who: "Lorenza Ramirez", what: "skipped the cover letter", when: "Today, 9:21 AM" }); else if (edited(p, "letter")) a.push({ who: "Lorenza Ramirez", what: "edited the cover letter", when: "Today, 9:22 AM" });
     if (formOnOf(p) || S.skip[p.key + "|form"]) { a.push({ ai: true, who: "Athelas AI", what: "filled the payer form", when: "Today, 9:13 AM" }); if (S.skip[p.key + "|form"]) a.push({ who: "Lorenza Ramirez", what: "skipped the payer form", when: "Today, 9:23 AM" }); else if (edited(p, "form")) a.push({ who: "Lorenza Ramirez", what: "edited the payer form", when: "Today, 9:24 AM" }); }
     if (S.order[p.key]) a.push({ who: "Lorenza Ramirez", what: "changed the packet order", when: "Today, 9:30 AM" });
-    a.push({ who: "Lorenza Ramirez", what: `set it to send by ${SEND_METHODS.find((x) => x[0] === sendOf(p).m)[1].toLowerCase()}`, when: "Today, 9:31 AM" });
+    a.push({ who: "Lorenza Ramirez", what: isAuto(p) ? "kept auto-appeal on, Athelas AI built the packet" : sendOf(p).m ? `set it to send by ${SEND_METHODS.find((x) => x[0] === sendOf(p).m)[1].toLowerCase()}` : "has not chosen how to send it yet", when: "Today, 9:31 AM" });
     const mins = (w) => { const m = w.match(/(\d+):(\d+)/); return m ? Number(m[1]) * 60 + Number(m[2]) : 0; };
     return a.map((x, i) => ({ ...x, i })).sort((x, y) => mins(x.when) - mins(y.when) || x.i - y.i); /* oldest first */
   };
   const packagePages = (p) => {
     const pages = [];
-    if (!S.skip[p.key + "|letter"]) pages.push({ title: "Cover letter", body: <div className="pg"><div className="pg-h"><b>Cover letter</b><span>{p.master}</span></div><pre className="pg-pre">{S.letters[p.key] != null ? S.letters[p.key] : letterText(p, mode, ask)}</pre></div> });
-    const formOn = !(mode === "under" && ask && ask !== "appeal") && !S.skip[p.key + "|form"];
+    if (!S.skip[p.key + "|letter"] && docCount(p) > 0) pages.push({ title: "Cover letter", body: <div className="pg"><div className="pg-h"><b>Cover letter</b><span>{p.master}</span></div><pre className="pg-pre">{S.letters[p.key] != null ? S.letters[p.key] : letterText(p, S.ctx[p.key])}</pre></div> });
+    const formOn = !S.skip[p.key + "|form"];
     if (formOn) { const v = { ...packetValues(p), ...(S.pf[p.key] || {}) }; const ft = (S.pf[p.key] || {}).type || (p.level === 2 ? FORM_TYPES[2] : FORM_TYPES[0]);
       pages.push({ title: ft, body: <div className="pg"><div className="pg-h"><b>{ft}</b><span>{v.payer}</span></div><div className="pg-form">{[["Date", v.date], ["Payer", v.payer], ["Plan", v.plan], ["Provider", v.provider], ["TIN / NPI", v.tin], ["Contact", v.contact + ", " + v.phone], ["Address", v.address], ["Claim ID(s)", v.ids], ["Service date(s)", v.dos], ["Remittance date(s)", v.remit], ["CPT codes", v.cpts], ["Amount in dispute", v.amount], ["Contract reference", v.contract], ["Explanation", v.explain]].map(([k, val]) => <div key={k}><span>{k}</span><span>{val}</span></div>)}</div></div> }); }
-    docsOf(p).filter((d) => !S.docOff[p.key + "|" + d.id]).forEach((d) => pages.push({ title: d.name, body: <DocPage d={d} p={p} /> }));
+    docsOf(p).filter((d) => !docOffOf(p, d.id)).forEach((d) => pages.push({ title: d.name, body: <DocPage d={d} p={p} /> }));
     const order = itemsOf(p).map((x) => (x.id === "letter" ? "Cover letter" : x.id === "form" ? x.name : x.name));
     pages.sort((a, b) => order.indexOf(a.title) - order.indexOf(b.title));
     return pages.length ? pages : [{ title: "Empty", body: <div className="pg"><p>Nothing is included in this package yet.</p></div> }];
   };
-  const issues = live.filter((p) => sendIssue(sendOf(p)));
-  const MAIL_COST = 0.85; /* illustrative postage per mailed packet */
-  const sendLabelAll = () => { const mail = live.filter((p) => sendOf(p).m === "mail").length; const one = live.length === 1; const lab = one ? `Send by ${SEND_METHODS.find((x) => x[0] === sendOf(live[0]).m)[1].toLowerCase()}` : `Send ${live.length} ${verb}`; return mail ? `${lab}, ${fmt(mail * MAIL_COST)}` : lab; };
-  const send = () => { if (issues.length) return; const ok = live.flatMap((p) => p.rows.map((x) => x.d.id)); onSubmit(ok, "APL-" + (4100 + claims.filter((d) => d.appeal).length + 1), true); onDone(); };
+  const contractIssue = (p) => (p.under && p.rs.src === "contract" && !p.contract && !S.cfile[p.key] ? "Needs the contract" : null);
+  const issues = live.filter((p) => sendIssue(sendOf(p)) || contractIssue(p));
+  const ready = live.filter((p) => !sendIssue(sendOf(p)) && !contractIssue(p));
+  const needDocs = live.filter((p) => !isAuto(p) && docCount(p) === 0); /* manual packets need at least one document before review */
+  const costOf = (p) => sendCost(sendOf(p), itemsOf(p).reduce((a, it) => a + it.pages, 0));
+  const sendLabelAll = () => {
+    const total = r2(ready.reduce((a, p) => a + costOf(p), 0));
+    const na = ready.filter(isAuto).length;
+    const lab = issues.length ? `Send ${live.length} ${verb}` : live.length === 1 ? `Send by ${SEND_METHODS.find((x) => x[0] === sendOf(live[0]).m)[1].toLowerCase()}` : na ? `Send ${live.length} ${verb}, ${na} automatic` : `Send ${live.length} ${verb}`;
+    return total ? `${lab}, ${fmt(total)}` : lab;
+  };
+  /* send the packets that are ready; packets still missing details are saved as drafts */
+  const send = () => {
+    if (!ready.length || issues.length) return; /* drafts are off for now, so every packet must be ready */
+    const ok = ready.flatMap((p) => p.rows.map((x) => x.d.id));
+    onSubmit(ok, "APL-" + (4100 + claims.filter((d) => d.appeal).length + 1), true);
+    if (false) onSave(issues.map(snapshot), `Sent ${ready.length} ${ready.length === 1 ? verb.replace(/s$/, "") : verb}. Saved ${issues.length} as ${issues.length === 1 ? "a draft" : "drafts"}.`);
+    onDone();
+  };
+  /* everything that belongs to one packet, so it can be resumed later */
+  const snapshot = (p) => {
+    const k = p.key, pre = k + "|", pick = (o) => Object.fromEntries(Object.entries(o || {}).filter(([x]) => x === k || x.startsWith(pre)));
+    const pids = p.rows.map((x) => x.d.id);
+    const subPick = Object.fromEntries(Object.entries(cl.sub || {}).filter(([id]) => pids.includes(id)));
+    return { key: k, groupBy: cl.groupBy, sub: subPick, title: cl.groupBy === "claim" ? `${pids[0]}, ${p.master}` : `${p.master}, ${p.reason}`, ids: pids, mode, ask, offL: Object.fromEntries(Object.entries(cl.offL || {}).filter(([x]) => pids.some((id) => x.startsWith(id + "|")))), S: { docOff: pick(S.docOff), skip: pick(S.skip), open: pick(S.open), extra: pick(S.extra), letters: pick(S.letters), lv: pick(S.lv), pf: pick(S.pf), order: pick(S.order), send: pick(S.send), ctx: pick(S.ctx), cfile: pick(S.cfile), autoOff: pick(S.autoOff) } };
+  };
+  const saveAll = () => { onSave(live.map(snapshot), `Saved ${live.length} ${live.length === 1 ? verb.replace(/s$/, "") : verb} as ${live.length === 1 ? "a draft" : "drafts"}. Resume from Appeals or the claim.`); onCancel(); };
   /* a section stops being AI generated once the user changes it */
   const edited = (p, k) => {
-    if (k === "docs") return docsOf(p).some((d) => S.docOff[p.key + "|" + d.id]) || (S.extra[p.key] || []).length > 0;
+    if (k === "docs") return docsOf(p).some((d) => S.docOff[p.key + "|" + d.id] !== undefined && S.docOff[p.key + "|" + d.id] !== !isAutoNow(p)) || (S.extra[p.key] || []).length > 0;
     if (k === "letter") return S.letters[p.key] != null || Object.keys(S.lv[p.key] || {}).length > 0;
     if (k === "form") return Object.keys(S.pf[p.key] || {}).length > 0;
     return false;
@@ -1647,7 +1856,7 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, onCancel, onSubmit, o
   const Row = ({ p, k, label, ai, right }) => {
     const ed = ai && edited(p, k), busy = regen[p.key + "|" + k];
     return (
-      <div className="bd-sr"><button type="button" className="bd-sh" aria-expanded={sec(p, k)} onClick={(ev) => { ev.stopPropagation(); toggleSec(p, k); openPanel(p); }}><ChevronRight size={16} className={sec(p, k) ? "rot" : ""} aria-hidden="true" />{label}{ai && (busy ? <span className="bd-aig"><Sparkles size={14} aria-hidden="true" />Generating...</span> : ed ? <span className="bd-ed">Edited</span> : <span className="bd-aig"><Sparkles size={14} aria-hidden="true" />AI generated</span>)}</button>
+      <div className="bd-sr"><button type="button" className="bd-sh" aria-expanded={sec(p, k)} onClick={(ev) => { ev.stopPropagation(); toggleSec(p, k); }}><ChevronRight size={16} className={sec(p, k) ? "rot" : ""} aria-hidden="true" />{label}{ai && (busy ? <span className="bd-aig"><Sparkles size={14} aria-hidden="true" />Generating...</span> : ed ? <span className="bd-ed">Edited</span> : <span className="bd-aig"><Sparkles size={14} aria-hidden="true" />AI generated</span>)}</button>
         {ed && !busy && <button type="button" className="dsb sm secondary-n bd-rg" onClick={(ev) => { ev.stopPropagation(); regenerate(p, k); }} title="Replace your changes with a new AI version"><Sparkles size={14} aria-hidden="true" />Generate again</button>}
         {right}</div>
     );
@@ -1657,57 +1866,62 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, onCancel, onSubmit, o
     <div className="bd" onKeyDown={(ev) => { const t = ev.target; if (ev.key === "Escape" && pp && !["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) { ev.preventDefault(); closePanel(); } }}>
       <div className="bd-top pn">
         <div className="pn-l">
-          <h1 className="bd-title pn-t">{mode === "under" && ask !== "appeal" && ask ? (ask === "repay" ? "Create Repayment Requests" : "Create Rate Review Requests") : "Create Appeal Package"}</h1>
+          <h1 className="bd-title pn-t">Create Appeal Package</h1>
         </div>
         <div className="pn-ctl">
-          <StepJump steps={[{ k: "build", l: "Materials", st: step === "build" ? "In progress" : "Done" }, { k: "review", l: "Review and send", st: step === "review" ? "In progress" : "Pending", off: !live.length }]} current={step} onPick={(k) => { if (k === step) return; if (k === "build") { setStep("build"); setPanel(null); setActive(null); } else { const f = live[0]; setStep("review"); if (f) { setActive(f.key); setPanel({ key: f.key, tab: "package", file: null }); } } }} />
+          <StepJump steps={[{ k: "build", l: "Materials", st: step === "build" ? "In progress" : "Done" }, { k: "review", l: "Review and send", st: step === "review" ? "In progress" : "Pending", off: !live.length || needDocs.length > 0 }]} current={step} onPick={(k) => { if (k === step) return; if (k === "build") { setStep("build"); setPanel(null); setActive(null); } else { const f = live[0]; setStep("review"); setPanel(null); setActive(null); } }} />
           <span className="pn-div" aria-hidden="true" />
           {step === "build" ? <DsBtn kind="destructive-tertiary" onClick={onCancel}>Cancel</DsBtn> : <DsBtn kind="tertiary" onClick={() => { setStep("build"); setPanel(null); setActive(null); }} prefix={<ArrowLeft size={18} aria-hidden="true" />}>Back</DsBtn>}
-          {step === "build" ? <DsBtn kind="primary" disabled={!live.length} onClick={() => { const f = live[0]; setStep("review"); if (f) { setActive(f.key); setPanel({ key: f.key, tab: "package", file: null }); } }} suffix={<ArrowRight size={18} aria-hidden="true" />}>Continue</DsBtn>
-            : <DsBtn kind="primary" disabled={issues.length > 0} title={issues.length ? `${issues.length} ${issues.length === 1 ? "packet needs" : "packets need"} delivery details` : undefined} onClick={send} suffix={<Send size={16} aria-hidden="true" />}>{sendLabelAll()}</DsBtn>}
+          {step === "build" ? <DsBtn kind="primary" disabled={!live.length || needDocs.length > 0} title={needDocs.length ? `Select documentation for ${needDocs.length} ${needDocs.length === 1 ? "packet" : "packets"} first` : undefined} onClick={() => { const f = live[0]; setStep("review"); setPanel(null); setActive(null); }} suffix={<ArrowRight size={18} aria-hidden="true" />}>Continue</DsBtn>
+            : <DsBtn kind="primary" disabled={!ready.length || issues.length > 0} title={issues.length ? `${issues.length} ${issues.length === 1 ? "packet needs" : "packets need"} a send method or delivery details` : "Costs are illustrative"} onClick={send} suffix={<Send size={16} aria-hidden="true" />}>{sendLabelAll()}</DsBtn>}
         </div>
       </div>
-      <div ref={bodyRef} className={"bd-body" + (pp ? " withpanel" : "") + (pk.length === 1 ? " single" : "")} style={{ gridTemplateColumns: [pk.length > 1 ? navW + "px" : null, "minmax(0,1fr)", pp ? (panW ? panW + "px" : "minmax(0,1fr)") : null].filter(Boolean).join(" ") }}>
-        {pk.length > 1 && <nav className="bd-nav" aria-label="Packets">
+      <div ref={bodyRef} className={"bd-body" + (pp ? " withpanel" : "") + ((step === "build" ? pk : live).length <= 1 ? " single" : "")} style={{ gridTemplateColumns: [(step === "build" ? pk : live).length > 1 ? navW + "px" : null, "minmax(0,1fr)", pp ? (panW ? panW + "px" : "minmax(0,1fr)") : null].filter(Boolean).join(" ") }}>
+        {(step === "build" ? pk : live).length > 1 && <nav className="bd-nav" aria-label="Packets">
           <ColResizer label="Resize packet list" value={navW} min={200} max={440} onChange={(v) => setNavW(v == null ? 280 : v)} />
-          <div className="bd-nh">{mode === "under" ? "Underpayment packets" : "Packets"}</div>
-          {pk.filter((p) => step === "build" || !S.off[p.key]).map((p, pi) => <button key={p.key} id={"bnav-" + slug(p.key)} onKeyDown={(ev) => { if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); const n = pk[(pi + (ev.key === "ArrowDown" ? 1 : -1) + pk.length) % pk.length]; const el = document.getElementById("bnav-" + slug(n.key)); if (el) el.focus(); setSpy(n.key); const c = document.getElementById("pk-" + slug(n.key)); if (c) c.scrollIntoView({ block: "start", behavior: "smooth" }); } }} type="button" aria-current={spy === p.key ? "true" : undefined} className={"bd-ni" + (spy === p.key ? " on" : "") + (S.off[p.key] ? " off" : "")} onClick={() => { openPanel(p); setSpy(p.key); const el = document.getElementById("pk-" + slug(p.key)); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }}><b title={`${p.master}, ${p.reason}`}>{p.master}, {p.reason}</b><span>{p.rows.length} {cc(p.rows.length)}, {fmt(p.amt)} disputed</span></button>)}
+          <div className="bd-nh">Packets</div>
+          <DsSearch className="bd-nq" value={S.navQ || ""} onChange={(v) => setS((st) => ({ ...st, navQ: v }))} placeholder="Search packets or claims" />
+          {(() => { const b0 = step === "build" ? pk : pk.filter((p) => !S.off[p.key]); return [...b0.filter(isAuto), ...b0.filter((p) => !isAuto(p))]; })().filter((p) => { const q = (S.navQ || "").trim().toLowerCase(); return !q || `${p.master} ${p.reason}`.toLowerCase().includes(q) || p.all.some((x) => x.d.id.toLowerCase().includes(q)); }).map((p, pi, arr) => <React.Fragment key={p.key}>{(pi === 0 || isAuto(arr[pi - 1]) !== isAuto(p)) && <div className="bd-nh2">{isAuto(p) ? `Auto-appeal (${pk.filter((q) => isAuto(q) && (step === "build" || !S.off[q.key])).length})` : `Needs documentation or review (${pk.filter((q) => !isAuto(q) && (step === "build" || !S.off[q.key])).length})`}</div>}<button key={p.key} id={"bnav-" + slug(p.key)} onKeyDown={(ev) => { if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); const n = arr[(pi + (ev.key === "ArrowDown" ? 1 : -1) + arr.length) % arr.length]; const el = document.getElementById("bnav-" + slug(n.key)); if (el) el.focus(); setSpy(n.key); const c = document.getElementById("pk-" + slug(n.key)); if (c) c.scrollIntoView({ block: "start", behavior: "smooth" }); } }} type="button" aria-current={spy === p.key ? "true" : undefined} className={"bd-ni" + (spy === p.key ? " on" : "") + (S.off[p.key] ? " off" : "")} onClick={() => { openPanel(p); setSpy(p.key); setS((st) => ({ ...st, [isAuto(p) ? "grpAuto" : "grpMan"]: true })); const el = document.getElementById("pk-" + slug(p.key)); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }}><b title={`${p.master}, ${p.reason}${isAuto(p) ? ", appealed automatically" : ""}`}>{cl.groupBy === "claim" && p.all.length === 1 ? `${p.all[0].d.id}, ` : ""}{p.master}, {p.reason}</b><span>{p.rows.length} {cc(p.rows.length)}, {fmt(p.amt)} disputed</span>{p.soon != null && p.soon <= 14 && <span className={"ni-due" + (p.soon <= 7 ? " red" : "")}>Due {SHORT_DATE(addDays(TODAY, p.soon))}</span>}</button></React.Fragment>)}
         </nav>}
         <main className="bd-main" ref={mainRef} onScroll={onScroll}>
-          <div className="ad-sh bd-sum">{live.length} of {pk.length} {pk.length === 1 ? verb.replace(/s$/, "") : verb}, {fmt(total)} disputed, {nClaims} {cc(nClaims)}</div>
-          {step === "build" && (
-            <div className="bd-sg">
-              <p className="bd-sg-t"><b>Selected documentation:</b> Based on past {mode === "under" ? "underpayment appeals" : "appeals"} to these payers and the claim records, we picked {totalDocs} documents for {live.length} {live.length === 1 ? verb.replace(/s$/, "") : verb}. {mode === "under" ? "Each packet has the contract excerpt, the fee schedule, the remittances and a variance worksheet." : "Each packet has the remittances, chart notes and medical records for its claims."} Remove any you do not want.</p>
-              <div className="bd-sg-f">
-                <div className="bd-sg-l">
-                  <span className="bd-sg-k">Documentation:</span>
-                  {live.slice(0, 2).map((p) => <span key={p.key} className="bd-sg-p">{p.master.split(" ")[0]}{p.level === 2 ? " level 2" : ""}: {docCount(p)} documents</span>)}
-                  {live.length > 2 && <SgMore rest={live.slice(2).map((p) => `${p.master.split(" ")[0]}${p.level === 2 ? " level 2" : ""}: ${docCount(p)} documents`)} />}
-                </div>
-                <div className="bd-fb">
-                  <button type="button" className={"bd-fbb" + (S.fb === "up" ? " on" : "")} aria-pressed={S.fb === "up"} aria-label="Helpful" onClick={() => setS((s) => ({ ...s, fb: s.fb === "up" ? null : "up" }))}><ThumbsUp size={16} /></button>
-                  <button type="button" className={"bd-fbb" + (S.fb === "down" ? " on" : "")} aria-pressed={S.fb === "down"} aria-label="Not helpful" onClick={() => setS((s) => ({ ...s, fb: s.fb === "down" ? null : "down" }))}><ThumbsDown size={16} /></button>
-                </div>
-              </div>
-            </div>
-          )}
-          {pk.filter((p) => step === "build" || !S.off[p.key]).map((p) => { const off = !!S.off[p.key], docs = docsOf(p); return (
+          <div className="bd-head"><h2 className="bd-h2">{live.length < pk.length ? `${live.length} of ${pk.length}` : pk.length} {pk.length === 1 ? verb.replace(/s$/, "") : verb}</h2><span className="bd-meta">{fmt(total)} disputed, {nClaims} {cc(nClaims)}</span></div>
+          {(() => {
+            const renderCard = (p) => { const off = !!S.off[p.key], docs = docsOf(p); return (
             <section key={p.key} id={"pk-" + slug(p.key)} className={"apk bd-card" + (off ? " off" : "") + (active === p.key && !off ? " act" : "")} onClick={(ev) => { if (ev.target.closest(".bd-in, button, input, textarea, label, a")) return; openPanel(p); }}>
               <div className="apk-h">
-                {step === "build" ? <Box3 st={off ? "none" : "all"} label={`Include ${p.master}, ${p.reason}`} onClick={() => { set("off", { [p.key]: !off }); if (!off && active === p.key) closePanel(); }} /> : <CheckCircle2 size={18} className="bd-ok" aria-hidden="true" />}
-                <div className="apk-t"><b>{p.master}, {p.reason}</b><span>{p.rows.length < p.all.length ? `${p.rows.length} of ${p.all.length}` : p.rows.length} {cc(p.all.length)}, {fmt(p.amt)} disputed.{step === "review" ? ` ${itemsOf(p).length} files, ${sendIssue(sendOf(p)) || sendLabel(sendOf(p), p)}.` : ""}</span></div>
-                {p.soon <= 14 && <span className="xc-flag static">Due soon</span>}
-                {step === "build" && !(pp && pp.key === p.key) && <button type="button" className="link bd-open" disabled={off} aria-label={`Open the package for ${p.master}, ${p.reason}`} onClick={(ev) => { ev.stopPropagation(); openPanel(p); }}>Open<PanelRightOpen size={16} aria-hidden="true" /></button>} {/* in review the package is always open */}
+                {step === "build" ? <Box3 st={off ? "none" : "all"} label={`Include ${p.master}, ${p.reason}`} onClick={() => { set("off", { [p.key]: !off }); if (!off && active === p.key) closePanel(); }} /> : (contractIssue(p) || sendIssue(sendOf(p))) ? <AlertCircle size={18} className="bd-warn" aria-label="Needs a send method or details" /> : <CheckCircle2 size={18} className="bd-ok" aria-label="Ready to send" />}
+                <div className="apk-t"><p className="xc-t bd-xt"><b>{cl.groupBy === "claim" && p.all.length === 1 ? `${p.all[0].d.id}, ` : ""}{p.master}, {p.reason}:</b> <DueText p={p} /> {step === "review" ? <>{p.rows.length < p.all.length ? `${p.rows.length} of ${p.all.length}` : p.rows.length} {cc(p.all.length)}, {fmt(p.amt)} disputed. {itemsOf(p).length} {itemsOf(p).length === 1 ? "file" : "files"}{!sendOf(p).m && !contractIssue(p) ? "." : `, ${contractIssue(p) || sendIssue(sendOf(p)) || sendLabel(sendOf(p), p)}.`}</> : packetExplain(p)}</p>{p.under && <span className="bd-tags under"><DsTag color="Orange">Underpayment</DsTag>{step === "build" && !isAuto(p) && !off && <DsBtn kind="tertiary" aria-expanded={ctxOpen(p)} onClick={(ev) => { ev.stopPropagation(); set("ctxOpen", { [p.key]: !ctxOpen(p) }); }} prefix={ctxOpen(p) ? null : <Plus size={16} aria-hidden="true" />}>{ctxOpen(p) ? "Hide context" : "Add context for the payer"}</DsBtn>}</span>}{p.under && step === "build" && !isAuto(p) && !off && (ctxOpen(p) || p.rs.src === "contract") && <div className="uc-in" onClick={(ev) => ev.stopPropagation()}><div className="uc">
+                        {p.rs.src === "contract" ? (
+                          <>
+                            <div className="ad-k">Contract (required)</div>
+                            <p className="uc-why">The expected amount comes from your contract, so the payer needs to see it.</p>
+                            {p.contract || S.cfile[p.key] ? (
+                              <div className="uc-file"><span className="bd-pdf">PDF</span><span className="uc-n">{S.cfile[p.key] || `${p.master.split(" ").slice(0, 2).join("_")}_Provider_Agreement_2024.pdf`}</span><span className="apt-s">{S.cfile[p.key] ? "Uploaded, included in the package" : "On file, included in the package"}</span>
+                                <label className="dsbtn neutral s uc-rep">Replace<input type="file" accept=".pdf" onChange={(ev) => { const f = ev.target.files[0]; if (f) set("cfile", { [p.key]: f.name }); ev.target.value = ""; }} /></label></div>
+                            ) : (
+                              <label className="ad-drop uc-req"><input type="file" accept=".pdf" onChange={(ev) => { const f = ev.target.files[0]; if (f) set("cfile", { [p.key]: f.name }); ev.target.value = ""; }} /><Upload size={18} aria-hidden="true" /><span>Upload the contract to send this packet</span></label>
+                            )}
+                          </>
+                        ) : (
+                          null
+                        )}
+                        {ctxOpen(p) && <DsField label="Context for the payer (optional)" type="area" wide value={S.ctx[p.key] || ""} onChange={(val) => set("ctx", { [p.key]: val })} helper="Added to the cover letter. If you edited the letter, generate it again to include this." />}
+                      </div></div>}</div>
+                {!(pp && pp.key === p.key) && <DsBtn kind="neutral" className="bd-open-n" disabled={off} aria-label={`Preview the package for ${p.master}, ${p.reason}`} onClick={(ev) => { ev.stopPropagation(); openPanel(p); }} suffix={<PanelRightOpen size={16} aria-hidden="true" />}>Preview</DsBtn>} {/* in review the package is always open */}
               </div>
-              {!off && step === "review" && <div data-rv={slug(p.key)}><ReviewPacket p={p} v={sendOf(p)} setV={(x) => set("send", { [p.key]: { ...(S.send[p.key] || {}), ...x } })} items={itemsOf(p)} moveItem={moveItem(p)} activity={activityOf(p)} open={{ send: !(S.ropen[p.key + "|send"] === false), order: !!S.ropen[p.key + "|order"], act: !!S.ropen[p.key + "|act"] }} toggle={(k) => set("ropen", { [p.key + "|" + k]: k === "send" ? S.ropen[p.key + "|send"] === false : !S.ropen[p.key + "|" + k] })} /></div>}
-              {!off && step === "build" && (
+              {!off && step === "review" && <div data-rv={slug(p.key)}><ReviewPacket p={p} v={sendOf(p)} setV={(x) => set("send", { [p.key]: { ...(S.send[p.key] || {}), ...x } })} items={itemsOf(p)} moveItem={moveItem(p)} activity={activityOf(p)} open={{ send: S.ropen[p.key + "|send"] !== undefined ? !!S.ropen[p.key + "|send"] : !isAuto(p), order: !!S.ropen[p.key + "|order"], act: !!S.ropen[p.key + "|act"] }} toggle={(k) => set("ropen", { [p.key + "|" + k]: k === "send" ? !(S.ropen[p.key + "|send"] !== undefined ? !!S.ropen[p.key + "|send"] : !isAuto(p)) : !S.ropen[p.key + "|" + k] })} /></div>}
+                            {!off && step === "build" && isAuto(p) && (
+                <div className="auto-card"><span className="auto-txt"><Sparkles size={14} aria-hidden="true" />Athelas AI picked the documents and wrote the cover letter and payer form.</span><span className="grow" /><DsBtn kind="tertiary" onClick={() => set("autoOff", { [p.key]: true })}>Prepare it myself</DsBtn></div>
+              )}
+              {!off && step === "build" && !isAuto(p) && (
                 <div className="bd-secs">
-                  {Row({ p, k: "claims", label: `Claims on this ${mode === "under" && ask && ask !== "appeal" ? "request" : "appeal"} (${p.all.length})` })}
+                  {Row({ p, k: "claims", label: `Submissions on this appeal (${p.all.length})` })}
                   {sec(p, "claims") && <div className="bd-in"><ApClaimsTable p={{ ...p, rows: p.all }} m={cm} t={cl} setT={(x) => setCl((c) => ({ ...c, ...x }))} onOpenClaim={(d) => { setActive(p.key); setPanel({ key: p.key, tab: "claims", file: null, claim: d }); }} /></div>}
-                  {Row({ p, k: "docs", label: `Documentation (${docCount(p)} of ${docs.length})`, ai: true, right: <button type="button" className="dsb sm secondary-n" onClick={() => { const allOff = docCount(p) > 0; set("docOff", Object.fromEntries(docs.map((d) => [p.key + "|" + d.id, allOff]))); }}>{docCount(p) > 0 ? "Deselect all" : "Select all"}</button> })}
-                  {sec(p, "docs") && <div className="bd-in"><DocTable docs={docs} off={offMap(p)} onToggle={(id) => set("docOff", { [p.key + "|" + id]: !S.docOff[p.key + "|" + id] })} onAll={(idsL, o) => set("docOff", Object.fromEntries(idsL.map((id) => [p.key + "|" + id, o])))} onOpen={(d) => { setActive(p.key); setPanel({ key: p.key, tab: "docs", file: d }); }} onUpload={(names) => set("extra", { [p.key]: [...(S.extra[p.key] || []), ...names.map((nm, i) => ({ id: "up-" + nm + i, name: nm, cat: "Other", up: mdy(TODAY) }))] })} /></div>}
-                  {Row({ p, k: "letter", label: "Cover letter", ai: true, right: skipBtn(p, "letter") })}
-                  {sec(p, "letter") && !S.skip[p.key + "|letter"] && (() => { const v = { ...packetValues(p), ...(S.lv[p.key] || {}) }; const setV = (k) => (val) => set("lv", { [p.key]: { ...(S.lv[p.key] || {}), [k]: val } }); return (
+                  {Row({ p, k: "docs", label: `Documentation (${docCount(p)} of ${docs.length})`, ai: false, right: <label className="dsbtn neutral s uc-rep" onClick={(ev) => ev.stopPropagation()}><Upload size={16} aria-hidden="true" />Upload<input type="file" multiple aria-label={`Upload documents to ${p.master}, ${p.reason}`} onChange={(ev) => { const names = [...ev.target.files].map((f) => f.name); set("extra", { [p.key]: [...(S.extra[p.key] || []), ...names.map((nm, i) => ({ id: "up-" + nm + i, name: nm, cat: "Other", up: mdy(TODAY) }))] }); set("docOff", Object.fromEntries(names.map((nm, i) => [p.key + "|up-" + nm + i, false]))); set("open", { [p.key + "|docs"]: true }); ev.target.value = ""; }} /></label> })}
+                  {sec(p, "docs") && <div className="bd-in"><DocTable manual={!isAuto(p)} docs={docs} off={offMap(p)} onToggle={(id) => set("docOff", { [p.key + "|" + id]: !docOffOf(p, id) })} onAll={(idsL, o) => set("docOff", Object.fromEntries(idsL.map((id) => [p.key + "|" + id, o])))} onOpen={(d) => { setActive(p.key); setPanel({ key: p.key, tab: "docs", file: d }); }} onUpload={(names) => set("extra", { [p.key]: [...(S.extra[p.key] || []), ...names.map((nm, i) => ({ id: "up-" + nm + i, name: nm, cat: "Other", up: mdy(TODAY) }))] })} /></div>}
+                  {Row({ p, k: "letter", label: "Cover letter", ai: docCount(p) > 0, right: skipBtn(p, "letter") })}
+                  {sec(p, "letter") && !S.skip[p.key + "|letter"] && docCount(p) === 0 && <div className="bd-in"><p className="ad-v ad-muted">Select documentation first. Athelas AI writes the cover letter from the documents you choose.</p></div>}
+                  {sec(p, "letter") && !S.skip[p.key + "|letter"] && docCount(p) > 0 && (() => { const v = { ...packetValues(p), ...(S.lv[p.key] || {}) }; const setV = (k) => (val) => set("lv", { [p.key]: { ...(S.lv[p.key] || {}), [k]: val } }); return (
                     <div className="bd-in sbcs">
                       <SubCard title="Claim and appeal values" defaultOpen={false}>
                         <div className="fxg">
@@ -1724,11 +1938,11 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, onCancel, onSubmit, o
                       </SubCard>
                       <SubCard title="Document text">
                         <AiNote text={`Athelas AI suggested a cover letter based on the contract and the remittance ${p.rows[0].d.denial ? "denial reasons" : "variance"}.`} />
-                        <DsField label="Edit document content here" type="area" rows={14} wide value={S.letters[p.key] != null ? S.letters[p.key] : letterText(p, mode, ask)} onChange={(val) => set("letters", { [p.key]: val })} />
+                        <DsField label="Edit document content here" type="area" rows={14} wide value={S.letters[p.key] != null ? S.letters[p.key] : letterText(p, S.ctx[p.key])} onChange={(val) => set("letters", { [p.key]: val })} />
                       </SubCard>
                     </div>
                   ); })()}
-                  {!(mode === "under" && ask && ask !== "appeal") && Row({ p, k: "form", label: "Payer form", ai: true, right: skipBtn(p, "form") })}
+                  {Row({ p, k: "form", label: "Payer form", ai: true, right: skipBtn(p, "form") })}
                   {sec(p, "form") && !S.skip[p.key + "|form"] && (() => { const base = packetValues(p), v = { ...base, ...(S.pf[p.key] || {}) }; const setV = (k) => (val) => set("pf", { [p.key]: { ...(S.pf[p.key] || {}), [k]: val } }); const ft = (S.pf[p.key] || {}).type || (p.level === 2 ? FORM_TYPES[2] : FORM_TYPES[0]); return (
                     <div className="bd-in sbcs">
                       <SubCard title="Payer form fields" defaultOpen={false} right={<span className="tf-f fx-sel"><select value={ft} onChange={(ev) => setV("type")(ev.target.value)} aria-label="Payer form type">{FORM_TYPES.map((t) => <option key={t}>{t}</option>)}</select></span>}>
@@ -1757,30 +1971,40 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, onCancel, onSubmit, o
                 </div>
               )}
             </section>
-          ); })}
-          <p className="ad-v ad-muted">Documents, letters and forms are illustrative.</p>
+          ); };
+            const base = step === "build" ? pk : pk.filter((p) => !S.off[p.key]); /* the same groups in both steps */
+            const autos = base.filter(isAuto), mans = base.filter((p) => !isAuto(p));
+            const autoOpen = S.grpAuto !== undefined ? !!S.grpAuto : mans.length === 0, manOpen = S.grpMan !== false; /* Auto-appeal opens by default when it is the only group */
+            const head = (k, open, label, id, count) => <h3 className="bd-acc" id={id}><button type="button" className="bd-acc-b" aria-expanded={open} onClick={() => setS((st) => ({ ...st, [k]: !open }))}><ChevronDown size={18} className={open ? "" : "rot-n"} aria-hidden="true" /><span>{label}</span><span className="bd-acc-n">{count}</span></button></h3>;
+            return (
+              <>
+                {autos.length > 0 && <div className="bd-grp">{head("grpAuto", autoOpen, "Auto-appeal", "grp-auto", autos.length)}{autoOpen && autos.map(renderCard)}</div>}
+                {mans.length > 0 && <div className="bd-grp">{head("grpMan", manOpen, "Needs documentation or review", "grp-man", mans.length)}{manOpen && mans.map(renderCard)}</div>}
+              </>
+            );
+          })()}
         </main>
         {pp && (
           <aside className="bd-panel" aria-label="Package details">
             <ColResizer side="left" label="Resize package column" value={panW || (bodyRef.current ? (bodyRef.current.clientWidth - (pk.length > 1 ? navW : 0)) / 2 : 480)} min={320} max={bodyRef.current ? bodyRef.current.clientWidth - (pk.length > 1 ? navW : 0) - 360 : 900} onChange={(v) => setPanW(v)} />
-            {step === "review" ? <div className="bd-ph"><b className="bd-pt">Package</b><span className="apt-s bd-pt-s">{pp.master}, {pp.reason}</span></div> : <div className="bd-ph">
+            <div className="bd-ph">
               <div className="bd-tl" role="tablist">{[["package", "Package"], ["docs", "Documentation"], ["claims", "Claims"]].map(([v, l]) => <button key={v} type="button" role="tab" aria-selected={panel.tab === v} className={"bd-t" + (panel.tab === v ? " on" : "")} onClick={() => setPanel({ ...panel, tab: v, file: null, claim: null })}>{l}</button>)}</div>
               <span className="grow" /><button type="button" className="dsm-x" aria-label="Close panel" onClick={closePanel}><X size={16} /></button>
-            </div>}
+            </div>
             <div className="bd-pb">
-              {step === "review" ? (() => { const pages = packagePages(pp); return <PdfViewer key={"r" + pp.key + itemsOf(pp).map((x) => x.id).join()} name={`${slug(pp.master + " " + pp.reason)}_package.pdf`} pages={pages} onDownload={() => saveText(`${slug(pp.master + " " + pp.reason)}_package.txt`, pages.map((x, i) => `Page ${i + 1}: ${x.title}`).join("\n"))} />; })() : panel.tab === "claims" && panel.claim ? (
+              {false ? (() => { const pages = packagePages(pp); return <PdfViewer key={"r" + pp.key + itemsOf(pp).map((x) => x.id).join()} name={`${slug(pp.master + " " + pp.reason)}_package.pdf`} pages={pages} onDownload={() => saveText(`${slug(pp.master + " " + pp.reason)}_package.txt`, pages.map((x, i) => `Page ${i + 1}: ${x.title}`).join("\n"))} />; })() : panel.tab === "claims" && panel.claim ? (
                 <>
                   <button type="button" className="bd-back" onClick={() => setPanel({ ...panel, claim: null })}><ArrowLeft size={16} aria-hidden="true" />{panel.claim.id}</button>
                   <PdfViewer key={"c" + panel.claim.id} name={`${panel.claim.id}_submission.pdf`} pages={[{ title: "Claim submission", body: <ClaimDoc d={panel.claim} /> }]} onDownload={() => saveText(`${panel.claim.id}_submission.txt`, `Claim ${panel.claim.id}\n${panel.claim.plan}\nDate of service ${mdy(panel.claim.dos)}\n` + panel.claim.lines.map((l) => `${l.cpt} x${l.units} billed ${fmt(l.billed)} paid ${fmt(l.paid)}`).join("\n"))} />
                 </>
               ) : panel.tab === "claims" ? <div className="bd-pad"><ClaimMini rows={pp.rows} onOpen={(d) => setPanel({ ...panel, claim: d })} /></div> : panel.tab === "docs" && !panel.file ? (
-                <div className="bd-pad"><DocTable docs={docsOf(pp)} off={offMap(pp)} onToggle={(id) => set("docOff", { [pp.key + "|" + id]: !S.docOff[pp.key + "|" + id] })} onAll={(idsL, o) => set("docOff", Object.fromEntries(idsL.map((id) => [pp.key + "|" + id, o])))} onOpen={(d) => setPanel({ ...panel, file: d })} onUpload={(names) => set("extra", { [pp.key]: [...(S.extra[pp.key] || []), ...names.map((nm, i) => ({ id: "up-" + nm + i, name: nm, cat: "Other", up: mdy(TODAY) }))] })} /></div>
+                <div className="bd-pad"><DocTable uploadInBar manual={!isAuto(pp)} docs={docsOf(pp)} off={offMap(pp)} onToggle={(id) => set("docOff", { [pp.key + "|" + id]: !docOffOf(pp, id) })} onAll={(idsL, o) => set("docOff", Object.fromEntries(idsL.map((id) => [pp.key + "|" + id, o])))} onOpen={(d) => setPanel({ ...panel, file: d })} onUpload={(names) => set("extra", { [pp.key]: [...(S.extra[pp.key] || []), ...names.map((nm, i) => ({ id: "up-" + nm + i, name: nm, cat: "Other", up: mdy(TODAY) }))] })} /></div>
               ) : panel.file ? (
                 <>
                   <button type="button" className="bd-back" onClick={() => setPanel({ ...panel, file: null })}><ArrowLeft size={16} aria-hidden="true" />{panel.file.name}</button>
                   <PdfViewer key={"f" + panel.file.id} name={panel.file.name} pages={[{ title: panel.file.name, body: <DocPage d={panel.file} p={pp} /> }]} onDownload={() => saveText(panel.file.name.replace(/\.pdf$/, ".txt"), `${panel.file.name}\n${panel.file.cat}, uploaded ${panel.file.up}`)} />
                 </>
-              ) : (() => { const pages = packagePages(pp); return <PdfViewer key={"p" + pp.key} name={`${slug(pp.master + " " + pp.reason)}_package.pdf`} pages={pages} onDownload={() => saveText(`${slug(pp.master + " " + pp.reason)}_package.txt`, pages.map((x, i) => `Page ${i + 1}: ${x.title}`).join("\n") + "\n\n" + (S.letters[pp.key] != null ? S.letters[pp.key] : letterText(pp, mode, ask)))} />; })()}
+              ) : (() => { const pages = packagePages(pp); return <PdfViewer key={"p" + pp.key} name={`${slug(pp.master + " " + pp.reason)}_package.pdf`} pages={pages} onDownload={() => saveText(`${slug(pp.master + " " + pp.reason)}_package.txt`, pages.map((x, i) => `Page ${i + 1}: ${x.title}`).join("\n") + "\n\n" + (S.letters[pp.key] != null ? S.letters[pp.key] : letterText(pp, S.ctx[pp.key])))} />; })()}
             </div>
           </aside>
         )}
@@ -1932,22 +2156,12 @@ function ActionOptions({ it, o, set, e, rowsAll }) {
               action={off[g.key]
                 ? <span className="xc-done muted">Left out<button type="button" className="link" onClick={() => set({ off: { ...off, [g.key]: false } })}>Undo</button></span>
                 : <button type="button" className="dsb sm secondary-n" disabled={live.length === 1} title={live.length === 1 ? "At least one packet is needed" : undefined} onClick={() => set({ off: { ...off, [g.key]: true } })}>Leave out</button>} />
-            {g.soon <= 14 && !off[g.key] && <span className="xc-flag">Due soon</span>}
+            {!off[g.key] && <DueTag p={g} />}
           </div>
         ))}
       </div>
     );
   }
-  if (it.opt === "managed") return (
-    <div className="ad-sec">
-      <div className="ad-k">Priority</div>
-      <div className="ad-seg" role="radiogroup" aria-label="Priority">
-        {[["std", "Standard"], ["urgent", "Urgent, deadline within 30 days"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={(o.pri || "std") === v} className={"ad-segb" + ((o.pri || "std") === v ? " on" : "")} onClick={() => set({ pri: v })}>{l}</button>)}
-      </div>
-      <label className="ad-fld"><span className="ad-k">Note for the Athelas team (optional)</span><span className="tf-f ad-area"><textarea rows={2} value={o.note || ""} onChange={(ev) => set({ note: ev.target.value })} placeholder="Anything the team should know" aria-label="Note for the Athelas team" /></span></label>
-      <div className="ad-v">The team confirms each request within 2 business days. <span className="ad-ill">Illustrative turnaround.</span></div>
-    </div>
-  );
   if (it.opt === "tag") return <div className="ad-sec"><TagPicker rows={e.ok} o={o} set={set} /></div>;
   if (it.opt === "assign") return (
     <div className="ad-sec">
@@ -2072,10 +2286,10 @@ function MoreActionsPalette({ groups, count, onClose, initial, chosenRows, notif
                         <ExceptionCard title={e.reason || "Does not apply"} label="Skipped:" rows={e.skip} />
                       </div>
                     )}
-                    {k === 0 && <div className="ad-why"><AlertTriangle size={16} aria-hidden="true" /><span>No claims left to run on. Change the options above.</span></div>}
+                    {k === 0 && cur.opt !== "appeals" && <div className="ad-why"><AlertTriangle size={16} aria-hidden="true" /><span>No claims left to run on. Change the options above.</span></div>}
                   </>
                 )}
-                <p className="ad-note">{cur.undo}</p>
+                {cur.undo && <p className="ad-note">{cur.undo}</p>}
               </div>
             ) : <div className="ma-d"><p className="ad-desc">No action selected.</p></div>}
           </div>
@@ -2128,16 +2342,18 @@ function ClaimsPage({ claims, view, setView, sel, setSel, setOpenClaim, startApp
     const c = cfgOf(kind); setFilters(c.filters); setGrouping(c.grouping); setCols(colsToMap(c.cols)); setSort(c.sort); setCollapsed({}); setSel([]); setNaming(false); setOpenChip(null);
   }, [kind]);
 
-  const all = useMemo(() => claims.map((d) => { const st = claimStatus(d); return { d, st, ins: (d.plan.toLowerCase().includes(d.master.split(" ")[0].toLowerCase()) ? d.plan : d.master.split(" ")[0] + " " + d.plan).toUpperCase(), next: nextStep(d, st), method: CL_METHOD[d.master] || "PORTAL", stage: d.appeal ? (d.appeal.status === "Won" ? { label: "Closed", n: 4 } : { label: "Appeal", n: 2 }) : st.key === "paid" ? { label: "Closed", n: 4 } : { label: "Payer 1", n: 1 }, tis: daysBetween(d.appeal ? d.appeal.on : d.remitDate, TODAY) }; }), [claims]);
+  const all = useMemo(() => claims.map((d) => { const st = claimStatus(d); const pt = d.pattern ? PATTERN[d.pattern] : null; return { d, st, ins: d.ops && d.ops.noIns ? "" : (d.ops || d.plan.toLowerCase().includes(d.master.split(" ")[0].toLowerCase()) ? d.plan : d.master.split(" ")[0] + " " + d.plan).toUpperCase(), next: nextStep(d, st), cat: d.denial && pt ? pt.cat || "" : "", carcs: d.denial && pt ? pt.carcs || [pt.carc.replace("-", "")] : null, method: d.ops ? d.ops.method : d.denial ? "" : CL_METHOD[d.master] || "PORTAL", stage: st.key === "paid" ? { label: "Closed", n: 4 } : { label: "Payer 1", n: 1 }, tis: daysBetween(d.appeal ? d.appeal.on : d.remitDate, TODAY) }; }), [claims]);
   const inView = (x) => (kind === "workable" ? x.st.workable : kind === "mine" ? x.d.assignee === "LR" : true);
   const base = all.filter(inView);
   const allFilters = [...baseFilters, ...filters];
-  const matchF = (k, v, x) => (k === "status" ? x.st.label === v : k === "payer" ? x.d.master === v : k === "facility" ? x.d.facility === v : k === "group" ? x.d.group === v : x.next === v);
+  const subType = (d) => latestSubType(d);
+  const underBucket = (d) => (d.over > 0 ? "Overpaid" : d.status === "underpaid" && d.variance > 0 ? "More than $0" : "$0");
+  const matchF = (k, v, x) => (k === "subtype" ? subType(x.d) === v : k === "under" ? underBucket(x.d) === v : k === "status" ? x.st.label === v : k === "payer" ? x.d.master === v : k === "facility" ? x.d.facility === v : k === "group" ? x.d.group === v : x.next === v);
   const passF = (f, x) => { if (!f.vals.length) return true; const hit = f.vals.some((v) => matchF(f.k, v, x)); return f.op === "out" ? !hit : hit; };
   const items = base.filter((x) => allFilters.every((f) => passF(f, x)));
-  const underMode = allFilters.some((f) => f.k === "status" && f.op !== "out" && f.vals.includes("Underpaid"));
-  const FLABEL = { status: "Claim Status", payer: "Payer", group: "Payer group", facility: "Facility", next: "Next step" };
-  const fopts = [["status", [...new Set(all.map((x) => x.st.label))]], ["payer", [...new Set(all.map((x) => x.d.master))]], ["group", [...new Set(all.map((x) => x.d.group))]], ["facility", [...new Set(all.map((x) => x.d.facility))]], ["next", [...new Set(all.map((x) => x.next))]]];
+  const underMode = allFilters.some((f) => f.k === "under" && f.op !== "out" && f.vals.includes("More than $0"));
+  const FLABEL = { subtype: "Latest Submission Type", under: "Underpaid amount (planned)", status: "Claim Status", payer: "Payer", group: "Payer group", facility: "Facility", next: "Next step" };
+  const fopts = [["subtype", ["Initial", "Corrected", "Appeal"]], ["under", ["More than $0", "$0", "Overpaid"]], ["status", [...new Set(all.map((x) => x.st.label))]], ["payer", [...new Set(all.map((x) => x.d.master))]], ["group", [...new Set(all.map((x) => x.d.group))]], ["facility", [...new Set(all.map((x) => x.d.facility))]], ["next", [...new Set(all.map((x) => x.next))]]];
   const setChip = (k, patch) => setFilters(filters.map((f) => (f.k === k ? { ...f, ...patch } : f)));
   const addField = (k) => { setFilters([...filters, { k, op: "in", vals: [] }]); setFOpen(false); setOpenChip({ k, kind: "val" }); };
   const sortVal = (x) => (sort.k === "dos" ? x.d.dos : sort.k === "recover" ? x.d.recover : sort.k === "variance" ? x.d.variance : sort.k === "tis" ? x.tis : x.d.id);
@@ -2146,7 +2362,7 @@ function ClaimsPage({ claims, view, setView, sel, setSel, setOpenClaim, startApp
   const groups = [];
   if (grouping === "none") groups.push({ key: "all", head: null, items: sorted });
   else sorted.forEach((x) => {
-    const key = grouping === "payer" ? x.d.master : [x.st.key, x.ins, x.next, x.method].join("|");
+    const key = grouping === "payer" ? x.d.master : [x.st.key, x.ins, x.cat, x.next, x.method, (x.carcs || []).join()].join("|");
     let g = groups.find((y) => y.key === key);
     if (!g) { g = { key, head: x, items: [] }; groups.push(g); }
     g.items.push(x);
@@ -2223,7 +2439,7 @@ function ClaimsPage({ claims, view, setView, sel, setSel, setOpenClaim, startApp
   const cell = (k, x) => {
     const d = x.d;
     switch (k) {
-      case "id": return <span className="clid">{d.id}</span>;
+      case "id": return <span className="clid">{d.id}{d.flag && <span className="fl-ic" title="Flagged for follow-up" aria-label="Flagged for follow-up"><Flag size={13} aria-hidden="true" /></span>}</span>;
       case "status": return <StatusPill st={x.st} />;
       case "tis": return x.tis + "d";
       case "stage": return <span className="pill"><Ring n={x.stage.n} />{x.stage.label}</span>;
@@ -2232,8 +2448,8 @@ function ClaimsPage({ claims, view, setView, sel, setSel, setOpenClaim, startApp
       case "dos": return mdy(d.dos);
       case "ins": return <span className="pill">{d.status === "no_contract" ? <AlertTriangle size={14} className="warnc" aria-label="No contract on file" /> : <span className="insdot" />}{x.ins}</span>;
       case "expected": return d.expected == null ? <span className="muted">n/a</span> : fmt(d.expected);
-      case "paid": return fmt(d.paid);
-      case "variance": return d.variance ? <span className="neg b">-{fmt(d.variance)}</span> : fmt(0);
+      case "paid": return <span title="Payer allowed plus deductible, coinsurance, copay and non-covered amounts">{fmt(d.paid + (d.over || 0))}</span>;
+      case "variance": return d.over > 0 ? <span className="over-amt" title="The payer paid more than expected">-{fmt(d.over)} overpaid</span> : d.status === "underpaid" && d.variance ? <span className="neg b">{fmt(d.variance)}</span> : fmt(0);
       case "recover": return d.status === "underpaid" ? <span><Chip tone={levelTone[d.level]}>{d.level}</Chip><span className="sub">{d.level === "Closed" ? "Window closed" : "Expect " + fmt(d.recover)}</span></span> : "";
       case "by": return d.status === "underpaid" ? <span className={d.daysLeft < 0 ? "neg" : d.daysLeft <= 30 ? "warn" : ""}>{d.daysLeft < 0 ? "Closed" : d.daysLeft + " days"}</span> : "";
       default: return (
@@ -2329,7 +2545,7 @@ function ClaimsPage({ claims, view, setView, sel, setSel, setOpenClaim, startApp
             <th className="sel"><input type="checkbox" aria-label="Select all claims" ref={(el) => { if (el) el.indeterminate = nSel > 0 && !allOn; }} checked={allOn} disabled={!items.length} onChange={toggleAll} /></th>
             {vcols.map(([k, l, w]) => (
               <th key={k} className={(k === "asg" ? "asg-h " : "") + (CL_SORT[k] ? "sortable" : "")} style={{ minWidth: w }} onClick={() => sortBy(k)} aria-sort={sort.k === k ? (sort.dir < 0 ? "descending" : "ascending") : undefined}>
-                {l}{sort.k === k && <span className="sarrow">{sort.dir < 0 ? "\u2193" : "\u2191"}</span>}
+                {l}{k === "variance" && <span className="plan-tag" title="Planned column, not in the product yet">Planned</span>}{sort.k === k && <span className="sarrow">{sort.dir < 0 ? "\u2193" : "\u2191"}</span>}
               </th>
             ))}
           </tr></thead>
@@ -2347,7 +2563,7 @@ function ClaimsPage({ claims, view, setView, sel, setSel, setOpenClaim, startApp
                       <td colSpan={vcols.length}>
                       <div className="clgin">
                         <button className="gcol" aria-label={open ? "Collapse group" : "Expand group"} aria-expanded={open} onClick={() => setCollapsed({ ...collapsed, [g.key]: !open ? false : true })}>{open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}</button>
-                        {grouping === "payer" ? <span className="gchip">{h.d.master}</span> : <><StatusPill st={h.st} /><span className="gchip">{h.ins}</span><span className="gchip">{h.next}</span><span className="gchip">{h.method}</span></>}
+                        {grouping === "payer" ? <span className="gchip">{h.d.master}</span> : <><StatusPill st={h.st} />{h.ins && <span className="gchip">{h.ins}</span>}{h.cat && <span className="gchip">{h.cat}</span>}{h.next && <span className="gchip">{h.next}</span>}{h.carcs && <span className="gchip-grp">{h.carcs.map((c) => <span key={c} className="gchip">{c}</span>)}</span>}{h.method && <span className="gchip">{h.method}</span>}</>}
                         <span className="gchip amt"><b>{fmt(g.amount)}</b><span className="gsep">|</span>{g.items.length}</span>
                       </div>
                     </td></tr>
@@ -2408,19 +2624,27 @@ function ClaimsPage({ claims, view, setView, sel, setSel, setOpenClaim, startApp
   );
 }
 
-function ClaimFlyout({ d, onClose, startAppeal, openDoc }) {
+function ClaimFlyout({ d, onClose, startAppeal, openDoc, saved, onResume }) {
   const term = d.contract ? (d.pattern === "escalator" ? d.contract.terms.find((t) => t.ruleKey === "escalator") : d.pattern === "pta" ? d.contract.terms.find((t) => t.ruleKey === "pta") : d.contract.terms.find((t) => t.category === "Appeals")) : null;
   return (
     <div className="drawer wide" role="dialog" aria-label="Claim detail">
       <div className="drawer-head"><div><div className="crumb">Claim</div><div className="h2">{d.id}</div><div className="muted">Patient {d.pid} ({d.patient}). {d.apptType}, {d.facility} {d.state}. Service date {fmtDate(d.dos)}.</div></div><button className="icon" onClick={onClose} aria-label="Close"><X size={18} /></button></div>
       <div className="drawer-body">
-        <div className="row gap wrap">{statusChip(d)}<span className="muted">{d.master}, {d.plan}</span>{d.status === "underpaid" && <Chip tone={levelTone[d.level]}>{d.level} recoverability</Chip>}</div>
+        <div className="row gap wrap">{statusChip(d)}<span className="muted">{d.master}, {d.plan}</span>{d.status === "underpaid" && <Chip tone={levelTone[d.level]}>{d.level} recoverability</Chip>}{d.flag && <span className="fl-on"><Flag size={14} aria-hidden="true" />Flagged for follow-up</span>}</div>
+        {false && saved && (
+          <div className="rs-card" role="region" aria-label="Saved appeal packet">
+            <Gavel size={18} aria-hidden="true" className="rs-ic" />
+            <div className="rs-t"><b>Saved appeal packet</b><span>{saved.title}, {saved.ids.length} {saved.ids.length === 1 ? "claim" : "claims"}. Your edits, documents, order and send method are kept.</span></div>
+            <DsBtn kind="primary" onClick={() => onResume(saved)} suffix={<ArrowRight size={16} aria-hidden="true" />}>Resume saved packet</DsBtn>
+          </div>
+        )}
         <div className="facts">
           <div><div className="k">Billed</div><div className="v">{fmt(d.billed)}</div></div>
-          <div><div className="k">Expected allowed</div><div className="v">{d.expected == null ? "n/a" : fmt(d.expected)}</div></div>
-          <div><div className="k">Paid on 835</div><div className="v">{fmt(d.paid)}</div></div>
-          <div><div className="k">Variance</div><div className={"v" + (d.variance ? " neg" : "")}>{d.variance ? "-" + fmt(d.variance) : fmt(0)}</div></div>
+          <div><div className="k">Expected allowed</div><div className="v">{d.expected == null ? "n/a" : fmt(d.expected)}</div>{d.expected != null && <div className="fx-src">From {rateSrc(d.master).label}, {rateSrc(d.master).conf.toLowerCase()} confidence</div>}</div>
+          <div><div className="k">Actual payment</div><div className="v">{fmt(d.paid + (d.over || 0))}</div></div>
+          <div><div className="k">Underpaid amount <span className="plan-tag">Planned</span></div><div className={"v" + (d.status === "underpaid" && d.variance ? " neg" : "")}>{d.over > 0 ? `-${fmt(d.over)} overpaid` : d.status === "underpaid" ? fmt(d.variance) : fmt(0)}</div></div>
         </div>
+        {(() => { const pp = payParts({ paid: d.paid + (d.over || 0) }); return <div className="pay-parts">Actual payment is the payer's allowed amount plus the patient's share: payer {fmt(pp.payer)}, deductible {fmt(pp.deductible)}, coinsurance {fmt(pp.coins)}, copay {fmt(pp.copay)}, non-covered {fmt(pp.noncovered)}. <span className="ad-ill">Illustrative split.</span></div>; })()}
         <table className="tbl compact"><thead><tr><th>CPT</th><th>Service</th><th className="r">Units</th><th className="r">Expected</th><th className="r">Paid</th><th className="r">Variance</th></tr></thead>
           <tbody>{d.lines.map((l, i) => { const e = d.lineExp[i]; const v = e == null ? null : r2(e - l.paid); return (
             <tr key={i}><td className="b">{l.cpt}{l.cq ? <Chip tone="grey">CQ</Chip> : null}</td><td>{CPT[l.cpt]}</td><td className="r">{l.units}</td><td className="r">{e == null ? "n/a" : fmt(e)}</td><td className="r">{fmt(l.paid)}</td><td className={"r" + (v > 0.005 ? " neg b" : "")}>{v == null ? "" : v > 0.005 ? "-" + fmt(v) : fmt(0)}</td></tr>); })}</tbody></table>
@@ -2996,6 +3220,10 @@ export default function App() {
   const [openClaim, setOpenClaim] = useState(null);
   const [appealIds, setAppealIds] = useState(null);
   const [errIds, setErrIds] = useState(null); /* claims open in the submission errors screen */
+  const [pending, setPending] = useState({}); /* claim id -> saved packet key, for unfinished appeal packages */
+  const [savedPk, setSavedPk] = useState({}); /* saved packet key -> what is needed to resume it */
+  const [flags, setFlags] = useState({}); /* claims flagged for follow-up */
+  const flagCtx = useMemo(() => ({ setFlag: (id, on) => setFlags((f) => ({ ...f, [id]: on })) }), []);
   const [sel, setSel] = useState([]);
   const [msg, setMsg] = useState("");
   const [aiOpen, setAiOpen] = useState(false);
@@ -3006,12 +3234,14 @@ export default function App() {
   const [aiHook, setAiHook] = useState(null);
 
   useEffect(() => { if (!appealIds) setAiHook(null); }, [appealIds]);
-  const claims = useMemo(() => CLAIMS.map((c) => { const d = derive(c, contracts, ruleOn, appeals); if (assign[c.id] !== undefined) d.assignee = assign[c.id]; d.tags = tagMap[c.id] || seedTags(c.id); return d; }), [appeals, assign, tagMap]);
+  const claims = useMemo(() => CLAIMS.map((c) => { const d = derive(c, contracts, ruleOn, appeals); if (assign[c.id] !== undefined) d.assignee = assign[c.id]; d.tags = tagMap[c.id] || seedTags(c.id); d.flag = !!flags[c.id]; d.over = overOf(d); return d; }), [appeals, assign, tagMap, flags, pending]);
   const hero = claims.find((c) => c.id === HERO_ID);
   const toast = (m) => { setMsg(m); setTimeout(() => setMsg(""), 3800); };
 
   const [appealOpt, setAppealOpt] = useState(null); /* { mode, ask } for the package builder */
   const startAppeal = (ids, opt) => { setOpenClaim(null); setAppealOpt(opt || null); setAppealIds(ids); };
+  /* drafts still waiting: at least one of their claims is saved and not yet appealed */
+  const draftsCtx = { drafts: Object.values(savedPk).filter((x) => x.ids.some((id) => pending[id] === x.key && !appeals[id])), resume: (x) => { setSel([]); startAppeal(x.ids, { mode: x.mode, ask: x.ask, offL: x.offL, restore: x.S, groupBy: x.groupBy, sub: x.sub }); } };
   const submitAppeals = (ids, batch, bulk) => {
     setAppeals((p) => { const n = { ...p }; ids.forEach((id, i) => { n[id] = { id: bulk ? batch + "-" + (i + 1) : batch, status: "Submitted", on: TODAY }; }); return n; });
     setSel([]);
@@ -3024,7 +3254,7 @@ export default function App() {
   const basePrompts = [{ q: "Which underpaid claims should I appeal first?" }, { q: `Why was ${HERO_ID} flagged?` }];
 
   return (
-    <div className="app">
+    <FlagCtx.Provider value={flagCtx}><DraftsCtx.Provider value={draftsCtx}><div className="app">
       <style>{CSS}</style>
       <div className={"shell" + (appealIds || errIds ? " flowing" : "") + (navOff || appealIds || errIds ? " navoff" : "")}> {/* the icon rail stays visible in every flow */}
         {(navOff || appealIds || errIds) && <IconRail onGo={() => { setAppealIds(null); setErrIds(null); setOpenClaim(null); }} notify={() => toast(NOT_IN_DEMO)} onExpand={() => { setNavOff(false); }} />}
@@ -3061,7 +3291,7 @@ export default function App() {
           </header>
           <div className="workrow">
           <main className={"canvas" + (appealIds || errIds ? " flowing" : "")}>
-            {errIds ? <SubmitErrorsScreen key={errIds.join()} ids={errIds} claims={claims} onCancel={() => setErrIds(null)} onSubmit={(n, ov) => { setErrIds(null); toast(`Submitted ${n} ${n === 1 ? "claim" : "claims"}${ov ? `, ${ov} with override` : ""}`); }} /> : appealIds && appealOpt ? <AppealBuilder key={appealIds.join()} ids={appealIds} claims={claims} mode={appealOpt.mode} ask={appealOpt.ask} initOffL={appealOpt.offL} onCancel={() => setAppealIds(null)} onSubmit={submitAppeals} onDone={() => { setAppealIds(null); setView("cv-appeals"); setSel([]); }} /> : appealIds ? <AppealPackageFlow key={appealIds.join()} ids={appealIds} claims={claims} setAiHook={setAiHook} onCancel={() => setAppealIds(null)} onSubmit={submitAppeals} onViewAppeals={() => { setAppealIds(null); setView("cv-appeals"); setSel([]); }} /> : (
+            {errIds ? <SubmitErrorsScreen key={errIds.join()} ids={errIds} claims={claims} onCancel={() => setErrIds(null)} onSubmit={(n, ov) => { setErrIds(null); toast(`Submitted ${n} ${n === 1 ? "claim" : "claims"}${ov ? `, ${ov} with override` : ""}`); }} /> : appealIds && appealOpt ? <AppealBuilder key={appealIds.join()} ids={appealIds} claims={claims} mode={appealOpt.mode} ask={appealOpt.ask} initOffL={appealOpt.offL} restore={appealOpt.restore} initAutoOff={appealOpt.autoOff} startReview={appealOpt.startReview} initGroupBy={appealOpt.groupBy} initSub={appealOpt.sub} onCancel={() => setAppealIds(null)} onSubmit={submitAppeals} onSave={(snaps, msg) => { setSavedPk((sp) => { const n = { ...sp }; snaps.forEach((x) => { n[x.key] = x; }); return n; }); setPending((pd) => { const n = { ...pd }; snaps.forEach((x) => x.ids.forEach((id) => { n[id] = x.key; })); return n; }); toast(msg); }} onDone={() => { setAppealIds(null); setView("cv-appeals"); setSel([]); }} /> : appealIds ? <AppealPackageFlow key={appealIds.join()} ids={appealIds} claims={claims} setAiHook={setAiHook} onCancel={() => setAppealIds(null)} onSubmit={submitAppeals} onViewAppeals={() => { setAppealIds(null); setView("cv-appeals"); setSel([]); }} /> : (
               <ClaimsPage onReviewErrors={(ids) => setErrIds(ids)} onTag={(ids, add, rem) => setTagMap((m) => { const n = { ...m }; ids.forEach((id) => { const cur = m[id] || seedTags(id); n[id] = [...new Set([...cur.filter((t) => !rem.includes(t)), ...add])]; }); return n; })} claims={claims} view={view} setView={setView} sel={sel} setSel={setSel} setOpenClaim={viewClaim} recent={recent} onAskAI={(ds) => { setAiHook({ context: baseContext + ` Selected claims (${ds.length}): ` + ds.slice(0, 40).map((d) => `${d.id} ${d.master} ${d.plan}, ${d.status === "underpaid" ? "underpaid by " + fmt(d.variance) : d.status}${d.appeal ? ", appeal " + d.appeal.status : ""}`).join("; ") + ".", prompts: [{ q: "Summarize the selected claims" }, { q: "Which selected claims should I appeal first?" }] }); setAiOpen(true); }} startAppeal={startAppeal} loaded goLoad={() => toast(NOT_IN_DEMO)} onAssign={(ids, v) => setAssign((p) => { const n = { ...p }; ids.forEach((id) => { n[id] = v; }); return n; })} toast={toast} onAnalytics={() => toast(NOT_IN_DEMO)} preset={null} onPresetUsed={() => {}} customViews={customViews}
                 onSaveView={(v) => { const id = "cv-" + slug(v.name) + "-" + customViews.length; setCustomViews((p) => [...p, { ...v, id }]); setView(id); toast(`Saved the view "${v.name}"`); }}
                 onUpdateView={(id, patch) => { setCustomViews((p) => p.map((x) => (x.id === id ? { ...x, ...patch } : x))); toast("View updated"); }}
@@ -3072,11 +3302,11 @@ export default function App() {
           </div>
         </div>
       </div>
-      {detail && !appealIds && !errIds && <ClaimFlyout d={detail} onClose={() => setOpenClaim(null)} startAppeal={startAppeal} openDoc={openDoc} />}
+      {detail && !appealIds && !errIds && <ClaimFlyout d={detail} onClose={() => setOpenClaim(null)} startAppeal={startAppeal} openDoc={openDoc} saved={pending[detail.id] && !appeals[detail.id] ? savedPk[pending[detail.id]] : null} onResume={(x) => startAppeal(x.ids, { mode: x.mode, ask: x.ask, offL: x.offL, restore: x.S, groupBy: x.groupBy, sub: x.sub })} />}
       {doc && <DocModal doc={doc} contracts={contracts} onClose={() => setDoc(null)} />}
       {msg && <div className="toast" role="status">{msg}</div>}
       <div className="illus" aria-label="Illustrative data">Illustrative data. All payers, patients and amounts are fictional.</div>
-    </div>
+    </div></DraftsCtx.Provider></FlagCtx.Provider>
   );
 }
 
@@ -3676,7 +3906,7 @@ h1{font-size:18px;font-weight:600;line-height:1.2;margin:0}.h2{font-size:18px;fo
 .gchip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--bs);border-radius:var(--r-soft);background:var(--base);white-space:nowrap}
 .gchip.amt{border-radius:var(--r-full);background:var(--base)}.gchip.amt b{font-weight:500}.gsep{color:var(--fg3)}
 .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--bs);border-radius:var(--r-full);background:var(--base);font-weight:500;white-space:nowrap}
-.pill.st-underpaid svg{color:var(--danger)}
+.pill.st-underpaid svg{color:var(--fg3)}
 .pill.st-denied svg{color:#c43c3c}
 .pill.st-partial svg{color:#c27023}
 .pill.st-packet svg{color:var(--fg-accent)}.pill.st-denied svg{color:var(--danger)}.pill.st-appealed svg{color:#2b5fd9}.pill.st-recovered svg{color:#2a9953}.pill.st-paid svg{color:var(--fg3)}
@@ -4109,6 +4339,7 @@ h1{font-size:18px;font-weight:600;line-height:1.2;margin:0}.h2{font-size:18px;fo
 .bd-body.single.withpanel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .bd-nav{min-height:0;overflow:auto;padding:16px 12px;border-right:1px solid rgba(0,0,0,.1);display:flex;flex-direction:column;gap:2px}
 .bd-nh{padding:4px 8px 8px;font-weight:600;font-size:13px}
+.bd-nh2{padding:10px 10px 4px;font-size:12px;font-weight:500;color:var(--fg3)}
 .app .bd-ni{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:transparent;text-align:left;font-size:13px}
 .bd-ni b{font-weight:500}.bd-ni span{color:var(--fg3);font-size:12px}
 .app .bd-ni:hover{background:rgba(89,89,89,.05)}
@@ -4317,6 +4548,9 @@ h1{font-size:18px;font-weight:600;line-height:1.2;margin:0}.h2{font-size:18px;fo
 .colrs:focus-visible{outline:0}
 .bd-ni{min-width:0}
 .bd-ni b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ni-zap{color:var(--fg-accent);margin-right:4px;vertical-align:-2px;flex:none}
+.app .bd-ni .ni-due{font-size:12px;color:#8a6d0b}
+.app .bd-ni .ni-due.red{color:#b52b2b}
 /* Button (Design System 3.0) */
 .app .dsbtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid transparent;border-radius:100px;font:inherit;font-size:13px;font-weight:500;line-height:1.6;white-space:nowrap;cursor:pointer;transition:background-color .12s,border-color .12s}
 .app .dsbtn.s{height:28px;padding:0 14px}
@@ -4356,6 +4590,271 @@ h1{font-size:18px;font-weight:600;line-height:1.2;margin:0}.h2{font-size:18px;fo
 .sj-n.on{background:#1132ee;border-color:#1132ee;color:#fff}
 .sj-tx{display:flex;flex-direction:column;gap:2px;font-size:14px;color:#1a1a1a}
 .sj-st{font-size:13px;color:#737373}
+/* submission level, flags, costs, notes */
+.aps-sub{margin:0 12px 10px 36px;border:1px solid rgba(0,0,0,.08);border-radius:8px;overflow:hidden}
+.app .aps-r{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:0;border-bottom:1px solid rgba(0,0,0,.06);background:transparent;text-align:left;font-size:12px;color:var(--fg1);cursor:pointer}
+.app .aps-r.sel{background:rgba(17,50,238,.03);cursor:default}
+.app .aps-r:not(.sel):hover{background:rgba(89,89,89,.04)}
+.aps-r.off{background:transparent}
+.aps-r .pr-rd{margin-top:0}
+.aps-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.aps-t b{font-weight:500;font-size:13px}
+.aps-tag{flex:none;height:20px;padding:0 6px;border-radius:5px;background:var(--accent-sub);color:var(--fg-accent);font-size:11px;font-weight:500;display:grid;place-items:center}
+.aps-sub .apl{margin:0;border:0;border-radius:0}
+.app .fl-btn{height:24px;padding:0 8px;font-size:12px}
+.fl-on{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:#9a5a1c}
+.fl-on .dsbtn{height:24px;padding:0 8px;font-size:12px}
+.fl-ic{display:inline-flex;align-items:center;margin-left:6px;color:#c27023;vertical-align:-1px}
+.rv-ill{font-size:11px;flex:none}
+.apk-t .rv-cost{display:block;margin-top:2px;color:var(--fg2);font-size:12px}
+.rv-cost b{font-weight:600;color:var(--fg1)}
+.ad-info{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:8px;background:rgba(17,50,238,.06);color:var(--fg1);font-size:13px}
+.ad-info svg{flex:none;margin-top:2px;color:var(--fg-accent)}
+.rs-card{display:flex;align-items:center;gap:12px;margin:12px 0;padding:12px 14px;border:1px solid rgba(17,50,238,.25);border-radius:10px;background:rgba(17,50,238,.04)}
+.rs-ic{flex:none;color:var(--fg-accent)}
+.rs-t{flex:1;min-width:0;display:flex;flex-direction:column;font-size:13px}
+.rs-t b{font-weight:600}
+.rs-t span{color:var(--fg2)}
+.und-tag{display:inline-flex;align-items:center;height:20px;margin-left:8px;padding:0 6px;border-radius:5px;background:rgba(194,112,35,.12);color:#9a5a1c;font-size:11px;font-weight:500;vertical-align:2px}
+.apk-why{color:var(--fg2)}
+.und-note{margin:0 16px 12px}
+.uc{display:flex;flex-direction:column;gap:10px}
+.uc-in{margin-top:10px;width:100%}
+.bd-grp{display:flex;flex-direction:column;gap:12px}
+.ap-tabs.bd-mtabs{flex:none}
+.app .bd-grp-h{margin:4px 0 0;font-size:15px}
+.uc-file{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(0,0,0,.1);border-radius:8px;font-size:13px}
+.uc-n{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uc-file .apt-s{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .uc-rep{position:relative;overflow:hidden}
+.uc-rep input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.uc-req{border-color:rgba(181,43,43,.4)}
+.conf-tag{display:inline-flex;align-items:center;height:20px;margin-left:6px;padding:0 6px;border-radius:5px;font-size:11px;font-weight:500;vertical-align:2px}
+.conf-tag.high{background:rgba(42,153,83,.12);color:#228048}
+.conf-tag.medium{background:rgba(17,50,238,.08);color:var(--fg-accent)}
+.conf-tag.low{background:rgba(0,0,0,.06);color:#454545}
+.apk-low{color:#9a5a1c}
+.uc-why{margin:-4px 0 0;font-size:12px;color:var(--fg3)}
+.app .uc-add{align-self:flex-start;gap:6px}
+.plan-tag{display:inline-flex;align-items:center;height:18px;margin-left:6px;padding:0 5px;border-radius:4px;background:rgba(17,50,238,.08);color:var(--fg-accent);font-size:10px;font-weight:600;letter-spacing:.02em;vertical-align:1px}
+.over-amt{color:#2b5fd9;font-weight:500}
+.fx-src{font-size:11px;color:var(--fg3);margin-top:2px}
+.pay-parts{margin:8px 0 12px;font-size:12px;color:var(--fg2)}
+/* auto-appeal */
+.app .dsbtn.auto-btn{flex:none;height:26px;padding:0 10px;font-size:12px;margin-top:-2px}
+.auto-note{display:flex;align-items:center;gap:6px;margin:-4px 16px 10px 46px;font-size:12px;color:var(--fg-accent)}
+.auto-cf{margin:0 16px 12px 46px;padding:12px 14px;border:1px solid rgba(17,50,238,.3);border-radius:10px;background:rgba(17,50,238,.04);font-size:13px}
+.app .auto-cf p{margin:0 0 10px;line-height:1.5}
+.auto-cf-a{display:flex;justify-content:flex-end;gap:6px}
+.auto-done{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border:1px solid rgba(42,153,83,.3);border-radius:10px;background:rgba(42,153,83,.05);font-size:13px}
+.auto-done svg{flex:none;color:#2a9953;margin-top:1px}
+.auto-done b{font-weight:600}
+/* compact packet rows in the modal + auto-appeal */
+.apr-list{display:flex;flex-direction:column;width:100%;border:1px solid rgba(0,0,0,.1);border-radius:10px;overflow:hidden}
+.apr{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid rgba(0,0,0,.06);background:var(--base)}
+.apr:first-child{border-top:0}
+.apr.off{background:rgba(0,0,0,.02)}
+.apr.off .apr-t b{color:var(--fg3)}
+.apr .ap-cb{margin-top:0}
+.apr-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.apr-t b{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apr-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.asw-l{white-space:nowrap}
+.ap-sumrow .link{white-space:nowrap}
+.ap-sumrow{align-items:center}
+.ad-seg.ap-grp{flex:none}
+.app .ap-hb{display:inline-flex;align-items:center;gap:6px;padding:2px 6px 2px 2px;margin-left:-2px;border:0;border-radius:6px;background:transparent;font:inherit;color:inherit;cursor:pointer}
+.app .ap-hb:hover{background:rgba(89,89,89,.06)}
+.ap-pk-list{display:flex;flex-direction:column;gap:8px;width:100%}
+.apr-n{font-size:12px;color:var(--fg2);font-variant-numeric:tabular-nums}
+.apr-tags .und-tag,.apr-tags .conf-tag{margin-left:0;vertical-align:0}
+.auto-tag{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 6px;border-radius:5px;background:rgba(17,50,238,.08);color:var(--fg-accent);font-size:11px;font-weight:500;margin-left:6px;vertical-align:2px}
+.apr-tags .auto-tag{margin-left:0;vertical-align:0}
+.app .asw{flex:none;display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 4px;border:0;background:transparent;font-size:12px;font-weight:500;color:var(--fg1);cursor:pointer}
+.asw-k{position:relative;width:30px;height:18px;border-radius:9px;background:rgba(0,0,0,.2);transition:background .15s}
+.asw-k::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+.asw.on .asw-k{background:#1132ee}
+.asw.on .asw-k::after{transform:translateX(12px)}
+.auto-sum{flex:none;border:1px solid rgba(17,50,238,.25);border-radius:12px;background:var(--base)}
+.app .auto-sum-h{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:8px 14px;border:0;background:transparent;text-align:left;font-size:13px;color:var(--fg1)}
+.auto-sum-h>svg:first-child{color:var(--fg-accent);flex:none}
+.auto-sum-h b{font-weight:600}
+.auto-sum-h .apt-s{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auto-sum-l{border-top:1px solid rgba(0,0,0,.06)}
+.auto-sum-r{display:flex;align-items:center;gap:8px;padding:8px 14px;border-top:1px solid rgba(0,0,0,.04)}
+.auto-sum-r:first-child{border-top:0}
+.auto-sum-t{flex:1;min-width:0;display:flex;flex-direction:column;font-size:13px}
+.auto-sum-t b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auto-rv{display:flex;align-items:center;gap:10px;margin:0 16px 14px;padding:10px 12px;border-radius:8px;background:rgba(17,50,238,.05);font-size:13px}
+.auto-rv>svg{flex:none;color:var(--fg-accent)}
+.auto-rv span{flex:1}
+/* DS Tag and modal packet cards */
+.dstag{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px;border-radius:8px;font-size:13px;font-weight:500;line-height:1;color:#1f1f1f;white-space:nowrap;flex:none}
+.dstag svg{flex:none}
+.xc-top{display:flex;align-items:flex-start;gap:12px}
+.xc-top .xc-t{flex:1;min-width:0}
+.xc-badges{flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:45%}
+.xc-f .asw{margin-left:auto}
+.xc.has-lead .xc-f{padding-left:30px}
+.xc.off{background:rgba(0,0,0,.02);border-color:rgba(0,0,0,.1)}
+.xc.off .xc-t,.xc.off .xc-amt{color:var(--fg3)}
+.xc-top .ap-cb{margin-top:2px;flex:none}
+.due-txt{color:#8a6d0b;font-weight:500}
+.due-txt.red{color:#b52b2b}
+.xc-amt{font-size:13px;color:var(--fg2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.app .ap-h{margin:0;font-size:16px;font-weight:600;color:var(--fg1)}
+.ap-stats{display:flex;flex-wrap:wrap;gap:8px;margin:0;width:100%}
+.ap-stats>div{flex:1;min-width:96px;padding:8px 12px;border-radius:10px;background:rgba(0,0,0,.04)}
+.ap-stats dt{font-size:12px;color:var(--fg3)}
+.ap-stats dd{margin:0;font-size:15px;font-weight:600;color:var(--fg1);font-variant-numeric:tabular-nums}
+.bd-tags{flex:none;display:flex;gap:6px;align-items:center;margin-top:-4px}
+.bd-tags.under{margin-top:6px;flex-wrap:wrap;align-items:center}
+.app .bd-xt{margin:0;font-size:13px;line-height:1.5;color:var(--fg2)}
+.app .bd-xt b{font-weight:600;color:var(--fg1)}
+.bd-tags.under:empty{display:none}
+.xc-bar{flex-wrap:nowrap;gap:6px}
+.app .xc-cnt{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px 0 10px;border:1px solid rgba(0,0,0,.12);border-radius:8px;background:var(--base);font-size:13px;font-weight:500;color:#1f1f1f;white-space:nowrap;font-variant-numeric:tabular-nums}
+.app .xc-cnt:hover{background:#fafafa}
+.xc-cnt.one{padding:0 10px;font-variant-numeric:tabular-nums}
+.xc-cnt.one:hover{background:var(--base)}
+.xc-bar .asw{margin-left:0}
+/* Your drafts */
+.ydr{width:100%;border-radius:14px;background:rgba(0,0,0,.035)}
+.ydr-row{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.ydr-ic{flex:none;display:flex}
+.ydr-tile{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:#fff;box-shadow:0 0 0 2px #f6f6f6;position:relative}
+.ydr-ic .ydr-tile+.ydr-tile{margin-left:-10px}
+.ydr-tile.sm{width:24px;height:24px;border-radius:6px;box-shadow:none;flex:none}
+.ydr-t{flex:1;min-width:0;display:flex;flex-direction:column;font-size:13px}
+.ydr-t b{font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ydr-t span{color:var(--fg3)}
+.ydr-l{border-top:1px solid rgba(0,0,0,.06);padding:4px 0}
+.ydr-r{display:flex;align-items:center;gap:10px;padding:8px 14px}
+/* cards inside the modal use a grey border */
+.dsm .xc{border-color:rgba(0,0,0,.12)}
+.gchip-grp{display:inline-flex}
+.gchip-grp .gchip+.gchip{margin-left:-1px;border-top-left-radius:0;border-bottom-left-radius:0}
+.gchip-grp .gchip:not(:last-child){border-top-right-radius:0;border-bottom-right-radius:0}
+.pill.st-pending svg,.pill.st-inconclusive svg{color:#2b5fd9}
+.pill.st-suberr svg{color:#c43c3c}
+.pill.st-unresolved svg{color:#c27023}
+.pill.st-posting svg,.pill.st-unsubmitted svg{color:var(--fg2)}
+/* submission data table */
+.sbt{margin:0 12px 12px 36px}
+.sbt-h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;margin-bottom:6px}
+.sbt-h b{font-size:13px;font-weight:600}
+.sbt-h{justify-content:flex-start}
+.xc-mi .apt-s{display:inline;white-space:nowrap}
+.xc-menu:has(.xc-mi .apt-s){min-width:300px;overflow-x:hidden;left:0;right:auto}
+.xc-mi{white-space:nowrap}
+.sbt-wrap{border:1px solid rgba(0,0,0,.1);border-radius:8px;overflow-x:auto}
+.sbt-tbl{min-width:860px}
+.sbt-r{display:grid;grid-template-columns:28px 110px 120px 120px 100px 82px minmax(140px,1fr) 100px 84px;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 6px;border-top:1px solid rgba(0,0,0,.06);font-size:13px;white-space:nowrap}
+.sbt-tbl:has(.sbt-r:nth-child(1) > span:nth-child(10)) .sbt-r{grid-template-columns:28px 110px 120px 120px 100px 82px minmax(140px,1fr) 100px 84px 64px}
+.sbt-r.th{border-top:0;background:rgba(0,0,0,.03);color:var(--fg2);font-weight:500;min-height:38px}
+.sbt-r .n{text-align:right;font-variant-numeric:tabular-nums}
+.sbt-pay{overflow:hidden;text-overflow:ellipsis}
+.sbt-st{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border:1px solid rgba(0,0,0,.12);border-radius:100px;font-size:12px}
+.sbt-st.pending svg{color:#2b5fd9}
+.sbt-st.paid svg{color:#2a9953}.sbt-st.denied svg,.sbt-st.rejected svg{color:#c43c3c}
+.sbt-procs{margin-top:8px}
+.sbt-procs .apl{margin:0;min-width:0}
+/* procedures inside the submission, like the claim procedures table */
+.sbp{padding:4px 12px 12px 34px;border-top:1px solid rgba(0,0,0,.06);background:rgba(0,0,0,.015)}
+.sbp-tbl{border:1px solid rgba(0,0,0,.1);border-radius:8px;background:var(--base);overflow:hidden}
+.sbp-r{display:grid;grid-template-columns:28px 90px 90px minmax(150px,1fr) 110px 70px 110px;align-items:center;gap:12px;min-height:44px;padding:0 16px 0 10px;border-top:1px solid rgba(0,0,0,.06);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sbp-r.th{border-top:0;background:#f3f4f4;color:var(--fg1);font-weight:500;min-height:40px}
+.sbp-r.na>span{color:var(--fg3)}
+.sbp-tot{padding:10px 16px;border-top:1px solid rgba(0,0,0,.06);text-align:right;color:var(--fg3);font-size:13px}
+.sbp-tot b{color:var(--fg1);font-weight:500}
+/* Data Table (Design System 3.0, Data Tables page 1158:26297): Static, Contained.
+   Container: 1px 10% border, 8px corners. Heading row 28px on #f5f5f5, 13px #1f1f1f.
+   Body rows: Compact 36px, 13px #454545, 1px 10% bottom border, hover 5% grey. Cells: 8px padding. */
+.app .apt,.app .sbt-wrap,.app .sbp-tbl{border:1px solid rgba(0,0,0,.1);border-radius:8px;overflow:hidden;background:#fff}
+.app .sbt-wrap{overflow-x:auto}
+.app .apt-h,.app .sbt-r.th,.app .sbp-r.th{min-height:28px;padding-top:0;padding-bottom:0;background:#f5f5f5;color:#1f1f1f;font-size:13px;font-weight:400;border-top:0;border-bottom:1px solid rgba(0,0,0,.1)}
+.app .apt-r,.app .sbt-r:not(.th),.app .sbp-r:not(.th){min-height:36px;font-size:13px;color:#454545;border-top:0;border-bottom:1px solid rgba(0,0,0,.1);background:#fff}
+.app .apt-g:last-child>.apt-r:last-child,.app .sbp-r:not(.th):last-of-type{border-bottom-color:rgba(0,0,0,.1)}
+.app .apt-r:hover,.app .sbt-r:not(.th):hover,.app .sbp-r:not(.th):hover{background:rgba(89,89,89,.05)}
+.app .apt-r.off,.app .apt-r.off:hover{background:#fff}
+.app .apt-h,.app .apt-r{padding-left:4px;padding-right:8px;gap:8px}
+.app .sbt-r,.app .sbp-r{padding-left:4px;padding-right:8px;gap:8px}
+.app .apt-c,.app .apt-v{padding:0}
+.app .apt-h .apt-x{width:24px;height:24px}
+.app .apt-h{height:28px}
+.app .apt-r{min-height:36px;height:auto}
+.app .sbt-r.cur{background:#fff}
+.app .sbp{padding:8px 8px 8px 32px;background:rgba(89,89,89,.03);border-bottom:1px solid rgba(0,0,0,.1)}
+.app .sbp-tot{padding:8px;color:#737373}
+.app .sbp-tot b{color:#1f1f1f}
+.app .apt-x{width:28px;height:28px}
+.auto-card{display:flex;align-items:center;gap:10px;padding:10px 16px 12px 46px;border-top:1px solid rgba(0,0,0,.06);font-size:13px}
+.auto-card .apt-s{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .dsbtn.bd-open-n{flex:none;margin-top:-4px}
+.auto-txt{min-width:0;display:inline-flex;align-items:flex-start;gap:6px;font-size:13px;line-height:1.5;color:var(--fg2)}
+.auto-txt svg{flex:none;color:#6a5ae0;margin-top:3px}
+.auto-aig svg{flex:none}
+.app .bd-ni b .ni-zap{vertical-align:-2px}
+/* documentation table inside a card scrolls on its own, with the header kept in view */
+.bd-in .bd-tbl{max-height:344px;overflow-y:auto;overscroll-behavior:contain}
+.bd-in .bd-tbl .bd-r.h{position:sticky;top:0;z-index:1;background:#f5f5f5}
+/* errors list in the Appeals modal */
+.errl{width:100%;border:1px solid rgba(0,0,0,.1);border-radius:10px;background:#fff}
+.errl-r{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border-top:1px solid rgba(0,0,0,.06)}
+.errl-r:first-child{border-top:0}
+.errl-ic{flex:none;color:#b52b2b;margin-top:1px}
+.errc{width:100%}
+.errl-t{flex:1;min-width:0;display:flex;flex-direction:column;font-size:13px;line-height:1.4}
+.errl-t b{font-weight:500;color:#1f1f1f}
+.errl-t span{color:#737373;font-size:12px}
+.errl-r .popwrap{flex:none}
+.errl-r .xc-menu{left:auto !important;right:0 !important;min-width:200px}
+.sba-tbl{min-width:1180px}
+.sba-r{grid-template-columns:28px 24px 120px 110px 120px 120px 104px 82px minmax(150px,1fr) 100px 84px 96px !important}
+.sba-id{font-variant-numeric:tabular-nums}
+.app .sba-id .link{color:var(--fg-accent)}
+.sba .sbp{padding-left:58px}
+/* full view hierarchy: column title 18/600 with a muted meta line; accordion headers 16/600 like the modal sections, count muted; cards 13/600 */
+.bd-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.app .bd-h2{margin:0;font-size:18px;font-weight:600;line-height:1.4;color:#1f1f1f}
+.bd-meta{font-size:13px;color:#737373;font-variant-numeric:tabular-nums}
+.bd-grp{gap:10px}
+.bd-grp+.bd-grp{margin-top:-4px}
+.app .bd-acc{margin:0}
+.app .bd-acc-b{display:flex;align-items:center;gap:6px;width:100%;height:32px;padding:0 8px 0 4px;margin-left:-4px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:14px;font-weight:600;color:#1f1f1f;text-align:left;cursor:pointer}
+.app .bd-acc-b:hover{background:rgba(89,89,89,.05)}
+.bd-acc-b svg{flex:none;color:#454545}
+.bd-warn{flex:none;color:#c27023;margin-top:1px}
+.bd-acc-n{font-weight:400;color:#737373;font-variant-numeric:tabular-nums}
+/* each accordion is a container card holding its packet cards */
+.app .bd-grp{background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:12px;padding:6px 12px 12px;gap:10px}
+.app .bd-grp+.bd-grp{margin-top:0}
+.app .bd-grp:has(.bd-acc-b[aria-expanded="false"]){padding-bottom:6px}
+.app .bd-grp .bd-card{box-shadow:none}
+.dss{flex:none;display:flex;align-items:center;gap:8px;height:28px;min-height:28px;box-sizing:border-box;padding:0 8px;background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:6px;transition:border-color .12s}
+.dss:hover{border-color:rgba(0,0,0,.25)}
+.dss:focus-within{border-color:#1132ee}
+.dss input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:0;font:inherit;font-size:13px;line-height:1.6;color:#1f1f1f}
+.dss input::placeholder{color:#737373}
+.app .dss input:focus-visible{outline:0}
+.dss-ic{flex:none;color:#454545}
+.app .dss-x{flex:none;display:grid;place-items:center;width:16px;height:16px;padding:0;border:0;background:transparent;color:#454545;cursor:pointer}
+.app .dss.bd-nq{margin:0 4px 6px;box-shadow:none}
+/* procedures sit inside the submissions table, aligned with its columns */
+.app .sba .sbp{padding:0;margin:0;background:rgba(89,89,89,.03);border-bottom:1px solid rgba(0,0,0,.1)}
+.app .sba .sbp-tbl{border:0;border-radius:0;background:transparent;overflow:visible}
+.app .sba .sbp-r{grid-template-columns:28px 24px 120px 110px minmax(160px,1fr) 110px 70px 110px;padding-left:4px;padding-right:8px;gap:8px;background:transparent}
+.app .sba .sbp-r.th{background:rgba(89,89,89,.05);border-bottom:1px solid rgba(0,0,0,.06)}
+.app .sba .sbp-r:not(.th){border-bottom:1px solid rgba(0,0,0,.06)}
+.app .sba .sbp-r:not(.th):last-child{border-bottom:0}
+.rv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
+.rv-grid .rv-opt .adj-r{height:100%}
+.rv-b>.rv-in{padding:10px 4px 2px}
+.app .rv-h svg{margin-left:0;flex:none;color:#454545}
+.ds-alert{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.5;color:#1f1f1f}
+.ds-alert.info{background:rgba(65,107,207,.08);border:1px solid rgba(65,107,207,.25)}
+.ds-alert.info svg{flex:none;margin-top:2px;color:#2b5fd9}
+.ds-alert b{font-weight:600}
 @media (prefers-reduced-motion:no-preference){.dsm{animation:dsm-in .14s ease-out}}
 @keyframes dsm-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}.sw span{transition:none}}
