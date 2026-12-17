@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
-import { Info, AlertCircle, ChevronsUpDown, RefreshCw, Mail, Wallet, AlertOctagon, Flag, PanelRightOpen, GripVertical, Zap, ChevronLeft, Ban, ArrowLeft, UserX, Check, Minus, Paperclip, MessageSquare, Copy, Link, ArchiveRestore, Archive, Tag, CircleDollarSign, ArrowRightLeft, Clock, TimerOff, Gavel, Command, CalendarDays, Activity, ClipboardList, LayoutDashboard, TrendingUp, FileSpreadsheet, CalendarCheck, Headphones, Receipt, Stethoscope, UserRound, ScrollText, Upload, Users, Inbox, Pill, Home, Landmark, FileBarChart, CalendarPlus, ShieldCheck, Bot, FileSearch, Banknote, Database, FileText, ChevronRight, ChevronDown, CheckCircle2, AlertTriangle, X, Search, Sparkles, Send, Loader2, BarChart3, Circle, PanelLeft, Bell, Mic, BookOpen, Settings, HelpCircle, Download, Plus, ThumbsUp, ThumbsDown, ZoomIn, ZoomOut, ArrowUp, ArrowRight, SkipForward, ListChecks, SlidersHorizontal, ListFilter, ChevronUp, History, UserPlus, ArrowLeftRight, CircleHelp, Calendar, ShieldPlus, Lightbulb, Wrench } from "lucide-react";
+import { MoreVertical, Printer, PanelLeftClose, PanelLeftOpen, Info, AlertCircle, ChevronsUpDown, RefreshCw, Mail, Wallet, AlertOctagon, Flag, GripVertical, Zap, ChevronLeft, Ban, ArrowLeft, UserX, Check, Minus, Paperclip, MessageSquare, Copy, Link, ArchiveRestore, Archive, Tag, CircleDollarSign, ArrowRightLeft, Clock, TimerOff, Gavel, Command, CalendarDays, Activity, ClipboardList, LayoutDashboard, TrendingUp, FileSpreadsheet, CalendarCheck, Headphones, Receipt, Stethoscope, UserRound, ScrollText, Upload, Users, Inbox, Pill, Home, Landmark, FileBarChart, CalendarPlus, ShieldCheck, Bot, FileSearch, Banknote, Database, FileText, ChevronRight, ChevronDown, CheckCircle2, AlertTriangle, X, Search, Sparkles, Send, Loader2, BarChart3, Circle, PanelLeft, Bell, Mic, BookOpen, Settings, HelpCircle, Download, Plus, ThumbsUp, ThumbsDown, ZoomIn, ZoomOut, ArrowUp, ArrowRight, SkipForward, ListChecks, SlidersHorizontal, ListFilter, ChevronUp, History, UserPlus, ArrowLeftRight, CircleHelp, Calendar, ShieldPlus, Lightbulb, Wrench } from "lucide-react";
 
 /* ============================================================
    ATI DEMO, Claims page prototype (Claims is the only active page)
@@ -747,7 +747,7 @@ const SUBMIT_ERROR_HELP = {
   "Modifier 59 not allowed with 97530": "The payer bundles 97530 with other timed codes when modifier 59 is used. Change the modifier, or override to send the claims as they are.",
   "Subscriber ID format does not match payer": "The member ID does not match this payer's format. Check the insurance card, or override if the ID was confirmed with the payer.",
   "Diagnosis pointer missing on a line": "At least one procedure line does not point to a diagnosis. Point the lines to a diagnosis before you submit.",
-  "Rendering provider not enrolled with payer": "The rendering provider is not enrolled with this payer yet. Enroll the provider first, or override if enrollment is pending and the payer allows it.",
+  "Rendering provider not enrolled with payer": "The rendering provider is not enrolled with this payer yet. Finish the enrollment, then submit again.",
 };
 /* how each error can be fixed in bulk; enrollment can only be overridden */
 const SUBMIT_FIX = {
@@ -758,11 +758,13 @@ const SUBMIT_FIX = {
 };
 const submitErrors = (d) => { const h = hashId(d.id); if (h % 4 !== 0) return []; const n = 1 + ((h >> 2) % 3); return [...new Set(Array.from({ length: n }, (_, i) => SUBMIT_ERRORS[(h + i * 2) % SUBMIT_ERRORS.length]))]; };
 /* a claim can be submitted once every one of its errors is fixed or overridden */
+/* Hard blocks cannot be overridden: the claim has to be fixed before it is submitted again */
+const SUBMIT_HARD = new Set(["Diagnosis pointer missing on a line", "Rendering provider not enrolled with payer"]);
 function errModel(chosen, fixed, over) {
   const err = chosen.filter((x) => submitErrors(x.d).length);
-  const left = (x) => submitErrors(x.d).filter((t) => !fixed[t] && !over[t]);
+  const left = (x) => submitErrors(x.d).filter((t) => !fixed[t] && !(over[t] && !SUBMIT_HARD.has(t)));
   const ok = chosen.filter((x) => left(x).length === 0);
-  const forced = err.filter((x) => left(x).length === 0 && submitErrors(x.d).some((t) => over[t] && !fixed[t]));
+  const forced = err.filter((x) => left(x).length === 0 && submitErrors(x.d).some((t) => over[t] && !fixed[t] && !SUBMIT_HARD.has(t)));
   const byType = SUBMIT_ERRORS.map((t) => ({ t, rows: err.filter((x) => submitErrors(x.d).includes(t)) })).filter((g) => g.rows.length);
   return { err, ok, forced, byType, left, errCount: err.reduce((a, x) => a + submitErrors(x.d).length, 0), leftCount: err.reduce((a, x) => a + left(x).length, 0), held: err.filter((x) => left(x).length) };
 }
@@ -827,18 +829,18 @@ function bulkActions(chosen, h) {
         elig: (o) => { const m = errModel(chosen, {}, o.over || {}); return { ok: m.ok, skip: [], m, err: m.err, forced: m.forced }; },
         cta: (k, o, e) => (e.forced.length ? `Submit ${k} ${cc(k)}, override ${e.forced.length}` : `Submit ${k} ${cc(k)}`),
         ready: (o, e) => !(e.forced.length && !(o.reason || "").trim()),
-        run: (c) => h.done(c.e.forced.length ? `Submitted ${c.ok.length} ${cc(c.ok.length)}, ${c.e.forced.length} with override` : `Submitted ${c.ok.length} ${cc(c.ok.length)}`),
+        run: (c) => h.process("submit", c.ok) || h.done(c.e.forced.length ? `Submitted ${c.ok.length} ${cc(c.ok.length)}, ${c.e.forced.length} with override` : `Submitted ${c.ok.length} ${cc(c.ok.length)}`),
         review: (rows) => h.errors(rows) }),
       A({ id: "comment", l: "Comment on Claims", Icon: MessageSquare, mode: "Single step", opt: "comment", desc: "Adds the same comment to every selected claim. Mention teammates with @ and attach files if you need to.", undo: "You can edit or delete the comment on each claim later.",
         cta: (k, o) => `Comment on ${k} ${cc(k)}${(o.files || []).length ? `, ${o.files.length} ${o.files.length === 1 ? "file" : "files"}` : ""}`, ready: (o) => !!(o.text || "").trim(),
-        run: (c) => h.done(`Commented on ${c.ok.length} ${cc(c.ok.length)}${(c.o.files || []).length ? ` with ${c.o.files.length} ${c.o.files.length === 1 ? "file" : "files"}` : ""}`) }),
+        run: (c) => h.quick("comment", c.ok, { files: (c.o.files || []).length }) || h.done(`Commented on ${c.ok.length} ${cc(c.ok.length)}${(c.o.files || []).length ? ` with ${c.o.files.length} ${c.o.files.length === 1 ? "file" : "files"}` : ""}`) }),
       A({ id: "attach", l: "Attach Documents", Icon: Paperclip, cat: "Documents", mode: "Single step", opt: "attach", isNew: true, desc: "Attaches the same files to every selected claim, for example a medical record or a signed form for an appeal. You no longer need a comment to do it.", undo: "You can remove an attachment from each claim later.",
         cta: (k, o) => ((o.files || []).length ? `Attach ${o.files.length} ${o.files.length === 1 ? "file" : "files"} to ${k} ${cc(k)}` : "Attach files"), ready: (o) => (o.files || []).length > 0,
-        run: (c) => h.done(`Attached ${c.o.files.length} ${c.o.files.length === 1 ? "file" : "files"} to ${c.ok.length} ${cc(c.ok.length)}`) }),
-      A({ id: "copyids", l: "Copy Claim IDs", Icon: Copy, cat: "Share", mode: "Instant", desc: "Copies the claim IDs to your clipboard, one per line.", undo: "Nothing changes on the claims.", cta: (k) => `Copy ${k} ${k === 1 ? "ID" : "IDs"}`, run: h.copyIds , doneText: (k) => `Copied ${k} claim ${k === 1 ? "ID" : "IDs"} to your clipboard.` }),
-      A({ id: "copyurls", l: "Copy Claim URLs", Icon: Link, cat: "Share", mode: "Instant", desc: "Copies a link to each claim, one per line, to share with your team.", undo: "Nothing changes on the claims.", cta: (k) => `Copy ${k} ${k === 1 ? "link" : "links"}`, run: h.copyUrls , doneText: (k) => `Copied ${k} claim ${k === 1 ? "link" : "links"} to your clipboard.` }),
-      A({ id: "notbill", l: "Mark as Not Intended to Bill", Icon: ArchiveRestore, cat: "Billing", mode: "Instant", desc: "Takes the claims out of the billing queue, so nobody works or submits them.", undo: "You can undo it with Mark as Intended to Bill.", cta: (k) => `Mark ${k} ${cc(k)}` , elig: () => { const sub = chosen.filter((x) => x.d.remitDate); const ok = chosen.filter((x) => !x.d.remitDate); return { ok, skip: sub, reason: "Already has a submission", why: ok.length ? null : `Cannot mark as not intended to bill because ${n === 1 ? "the claim already has" : "all " + n + " claims already have"} a submission.` }; } }),
-      A({ id: "bill", l: "Mark as Intended to Bill", Icon: Archive, cat: "Billing", mode: "Instant", desc: "Puts the claims back in the billing queue.", undo: "You can undo it with Mark as Not Intended to Bill.", cta: (k) => `Mark ${k} ${cc(k)}` }),
+        run: (c) => h.quick("attach", c.ok, { files: c.o.files.length }) }),
+      A({ id: "copyids", l: "Copy Claim IDs", Icon: Copy, cat: "Share", mode: "Instant", closes: true, desc: "Copies the claim IDs to your clipboard, one per line. The claims stay selected.", undo: "", cta: (k) => `Copy ${k} ${k === 1 ? "ID" : "IDs"}`, run: h.copyIds }), /* one click: copy, close, confirm, keep the selection */
+      A({ id: "copyurls", l: "Copy Claim URLs", Icon: Link, cat: "Share", mode: "Instant", closes: true, desc: "Copies a link to each claim, one per line, to share with your team. The claims stay selected.", undo: "", cta: (k) => `Copy ${k} ${k === 1 ? "link" : "links"}`, run: h.copyUrls }), /* one click: copy, close, confirm, keep the selection */
+      A({ id: "notbill", alt: "Claims that were already submitted can be voided or written off instead, from the claim itself.", l: "Mark as Not Intended to Bill", Icon: ArchiveRestore, cat: "Billing", mode: "Instant", desc: "Takes the claims out of the billing queue, so nobody works or submits them.", undo: "You can undo it with Mark as Intended to Bill.", cta: (k) => `Mark ${k} ${cc(k)}` , run: (c) => h.quick("notbill", c.ok, { skipped: c.skipped }), elig: () => { const sub = chosen.filter((x) => x.d.remitDate); const ok = chosen.filter((x) => !x.d.remitDate); return { ok, skip: sub, reason: "Already has a submission", why: ok.length ? null : `Cannot mark as not intended to bill because ${n === 1 ? "the claim already has" : "all " + n + " claims already have"} a submission.` }; } }),
+      A({ id: "bill", l: "Mark as Intended to Bill", Icon: Archive, cat: "Billing", mode: "Instant", desc: "Puts the claims back in the billing queue.", undo: "You can undo it with Mark as Not Intended to Bill.", cta: (k) => `Mark ${k} ${cc(k)}`, run: (c) => h.quick("bill", c.ok, { skipped: c.skipped }) }),
       A({ id: "assign", l: "Assign", Icon: UserPlus, key: "A", cat: "Work", mode: "Single step", opt: "assign", desc: "Gives the claims to one owner. They show up in that person's work queue, and in My Claims if it is you.", undo: "You can reassign or unassign the claims at any time.",
         cta: (k, o) => (o.to === undefined ? "Choose an assignee" : o.to === null ? `Unassign ${k} ${cc(k)}` : `Assign ${k} ${cc(k)} to ${personOf(o.to).you ? "me" : personOf(o.to).name}`), ready: (o) => o.to !== undefined,
         run: (c) => h.assignTo(c.o.to) }),
@@ -849,7 +851,7 @@ function bulkActions(chosen, h) {
       A({ id: "adjust", l: "Adjust", Icon: CircleDollarSign, cat: "Financial", mode: "Single step", opt: "adjust", desc: "Adjusts the remaining balance on the selected claims in one screen. Everything starts selected with a suggested type, so you only change what is different. Use the full balance or a custom amount per claim.", undo: "Cannot be undone after the adjustment posts. Check the summary before you confirm.",
         elig: (o) => { const m = adjCalc(chosen, o); return { ok: m.ok, skip: m.skip, reason: "No remaining balance", why: chosen.some((x) => x.d.variance > 0) ? null : `Cannot adjust because ${n === 1 ? "the claim has" : "none of the " + n + " claims have"} a remaining balance.`, m, total: m.total }; },
         cta: (k, o, e) => `Adjust ${k} ${cc(k)}, -${fmt(e.total)}`, ready: (o, e) => e.total > 0 && e.m.usedR.every((r) => e.m.types[r]),
-        run: (c) => h.done(`Adjusted ${c.ok.length} ${cc(c.ok.length)}, -${fmt(c.e.total)} (${c.e.m.usedR.map((r) => r + " " + c.e.m.types[r].toLowerCase()).join(", ")})`) }),
+        run: (c) => h.process("adjust", c.ok) || h.done(`Adjusted ${c.ok.length} ${cc(c.ok.length)}, -${fmt(c.e.total)} (${c.e.m.usedR.map((r) => r + " " + c.e.m.types[r].toLowerCase()).join(", ")})`) }),
       A({ id: "appeal", l: "Appeals", isNew: true, Icon: Gavel, cat: "Financial", mode: "Single step", opt: "appeals", desc: "Group claims into packets by payer and reason, or one per claim, and choose which to include. In the next steps, you set the claims, procedures, materials and how each packet is sent.", undo: "",
         elig: (o) => { const tab = "send"; const m = apModel(chosen, tab, (o.t || {})[tab] || {}); return { ok: m.ok, skip: [], m, tab, total: m.total, why: null }; }, /* always show the detail, so skipped and overpaid claims are explained */
         cta: (k, o, e) => { const ao = (((o.t || {}).send || {}).autoOff) || {}; const na = e.m.live.filter((p) => p.auto && !ao[p.key]).length, n2 = e.m.live.length; return "Continue"; }, /* always go through Materials, even when every packet is automatic */
@@ -858,14 +860,14 @@ function bulkActions(chosen, h) {
       A({ id: "pr", l: "Push to PR", Icon: UserRound, cat: "Financial", mode: "Single step", opt: "pr", desc: "Moves the remaining balance to patient responsibility in one screen. Keep the insurance charges, switch to the self-pay fee schedule, or enter a custom charge for one claim.", undo: "The patient is billed when the statement goes out. Until then you can move the balance back to the payer.",
         elig: (o) => { const m = prCalc(chosen, o); return { ok: m.ok, skip: m.skip, reason: "No remaining balance", why: chosen.some((x) => x.d.variance > 0) ? null : `Cannot push to PR because ${n === 1 ? "the claim has" : "none of the " + n + " claims have"} a remaining balance.`, m, total: m.total }; },
         cta: (k, o, e) => `Push ${fmt(e.total)} to PR on ${k} ${cc(k)}`, ready: (o, e) => e.total > 0,
-        run: (c) => h.done(`Pushed ${fmt(c.e.total)} to patient responsibility on ${c.ok.length} ${cc(c.ok.length)}${c.o.writeoff && c.e.m.left > 0 ? `, wrote off ${fmt(c.e.m.left)}` : ""}`) }),
+        run: (c) => h.process("pr", c.ok) || h.done(`Pushed ${fmt(c.e.total)} to patient responsibility on ${c.ok.length} ${cc(c.ok.length)}${c.o.writeoff && c.e.m.left > 0 ? `, wrote off ${fmt(c.e.m.left)}` : ""}`) }),
       A({ id: "nextpayer", l: "Push to Next Payer", Icon: ArrowRightLeft, cat: "Billing", mode: "Single step", opt: "nextpayer", desc: "Moves the remaining balance to each claim's next payer on file, for example from primary to secondary, in one screen.", undo: "Cannot be undone once the next payer receives the claims.",
         elig: (o) => { const m = nextCalc(chosen, o); return { ok: m.ok, skip: m.skip, reason: m.noSec && m.noBal ? "No secondary insurance on file, or no remaining balance" : m.noSec ? "No secondary insurance on file" : "No remaining balance", why: chosen.some((x) => secondaryOf(x.d) && x.d.variance > 0) ? null : `Cannot push to the next payer because ${n === 1 ? "the claim has" : "none of the " + n + " claims have"} a secondary insurance and a remaining balance.`, m, total: m.total }; },
         cta: (k, o, e) => `Push ${fmt(e.total)} to next payer on ${k} ${cc(k)}`, ready: (o, e) => e.total > 0,
-        run: (c) => h.done(`Pushed ${fmt(c.e.total)} to the next payer on ${c.ok.length} ${cc(c.ok.length)}`) }),
-      A({ id: "defer", l: "Defer", Icon: Clock, cat: "Work", mode: "Single step", desc: "Pauses work on the claims until a date you choose. They leave the work queue until then.", undo: "You can undo it with Cancel Deferral.", cta: () => "Choose date" }),
-      A({ id: "undefer", l: "Cancel Deferral", Icon: TimerOff, cat: "Work", mode: "Instant", desc: "Puts deferred claims back in the work queue right away.", undo: "You can defer them again.", cta: (k) => `Resume ${k} ${cc(k)}`, elig: hard(`Cannot cancel deferral because ${n} ${n === 1 ? "claim is" : "claims are"} not deferred.`) }),
-      A({ id: "forms", l: "Download Submission Forms", Icon: Download, cat: "Share", mode: "Instant", desc: "Downloads the submission form for each claim, such as the CMS-1500, as one PDF.", undo: "Nothing changes on the claims.", cta: (k) => `Download ${k} ${k === 1 ? "form" : "forms"}` }),
+        run: (c) => h.process("nextpayer", c.ok) }),
+      A({ id: "defer", l: "Defer", Icon: Clock, cat: "Work", mode: "Single step", desc: "Pauses work on the claims for 30 days. They leave the work queue until then.", undo: "You can undo it with Cancel Deferral.", cta: (k) => `Defer ${k} ${cc(k)} until ${SHORT_DATE(addDays(TODAY, 30))}`, run: (c) => h.quick("defer", c.ok) }),
+      A({ id: "undefer", l: "Cancel Deferral", Icon: TimerOff, cat: "Work", mode: "Instant", desc: "Puts deferred claims back in the work queue right away.", undo: "You can defer them again.", cta: (k) => `Resume ${k} ${cc(k)}`, run: (c) => h.quick("undefer", c.ok, { skipped: c.skipped }), elig: hard(`Cannot cancel deferral because ${n} ${n === 1 ? "claim is" : "claims are"} not deferred.`) }),
+      A({ id: "forms", l: "Download Submission Forms", Icon: Download, cat: "Share", mode: "Instant", closes: true, desc: "Downloads the submission form for each claim, such as the CMS-1500, as one PDF.", undo: "Nothing changes on the claims.", cta: (k) => `Download ${k} ${k === 1 ? "form" : "forms"}`, run: (c) => h.process("forms", c.ok) }),
       A({ id: "ai", l: "Ask Athelas AI", Icon: Sparkles, cat: "Assistant", mode: "Instant", desc: "Opens Athelas AI with the selected claims, so you can ask about them in plain language.", undo: "Nothing changes on the claims.", cta: () => "Open Athelas AI", run: h.ai , closes: true }),
     ] },
     { g: "Insurances", items: ["Primary", "Secondary", "Tertiary"].map((t) => A({ id: "ins-" + t, l: `Update ${t} Insurance`, Icon: ShieldPlus, cat: "Insurances", mode: "Single step", desc: `Changes the ${t.toLowerCase()} insurance on the patient's selected claims.`, undo: "Claims already submitted keep the old insurance until you resubmit.", cta: () => "Choose insurance", elig: onePatient })) },
@@ -876,6 +878,8 @@ function bulkActions(chosen, h) {
   ];
 }
 /* Appeal packets: one per payer and underpayment reason, as the appeal flow builds them */
+/* why an action cannot run, as a short sentence */
+const whyText = (why) => (why || "").replace(/^Cannot [^,]*? because /, "").replace(/^Please /, "").replace(/\.$/, "").replace(/^./, (c) => c.toUpperCase());
 const evalAction = (it, o) => { const e = it.elig(o || {}); return { ...e, ok: e.ok || [], skip: e.skip || [], why: e.why || null }; };
 
 /* A card for claims the action cannot run on, laid out like the AI suggestion card */
@@ -911,14 +915,14 @@ function DueTag({ p }) {
   const tip = `${rows.length === 1 ? "This claim is" : `${near} of ${rows.length} claims are`} due within 14 days. The earliest is due ${mdy(date)}. Payers accept appeals for a limited time after the remittance.`;
   return <DsTag color={p.soon <= 7 ? "Red" : "Yellow"} title={tip} icon={<Clock size={14} aria-hidden="true" />}>{label}</DsTag>;
 }
-function ExceptionCard({ title, text, label, rows, action, lead, tags, badges, off, chips, textEnd, textStart }) {
+function ExceptionCard({ title, text, label, rows, action, lead, tags, badges, off, chips, textEnd, textStart, noFoot }) {
   const [open, setOpen] = useState(false);
   const ref = usePop(open, () => setOpen(false));
   const rest = rows.slice(1);
   return (
     <div className={"xc" + (lead ? " has-lead" : "") + (off ? " off" : "")}>
       <div className="xc-top">{lead}<p className="xc-t"><b>{title}{text ? ":" : ""}</b>{textStart && <> {textStart}</>}{text ? " " + text : ""}{textEnd && <> {textEnd}</>}</p>{badges && <span className="xc-badges">{badges}</span>}</div>
-      {chips ? (
+      {noFoot ? null : chips ? (
         <div className="xc-f xc-bar">
           {chips.filter(Boolean).map((c, i) => <React.Fragment key={i}>{c}</React.Fragment>)}
           <span className="grow" />
@@ -1053,7 +1057,7 @@ function SubmitErrorsScreen({ ids, claims, onCancel, onSubmit }) {
         <h1 className="bd-title pn-t">Resolve submission errors</h1>
         <div className="pn-ctl">
           <DsBtn kind="destructive-tertiary" onClick={onCancel}>Cancel</DsBtn>
-          <DsBtn kind="primary" disabled={!m.ok.length || needReason} title={needReason ? "Add a reason for the override first" : undefined} onClick={() => onSubmit(m.ok.length, m.forced.length)} suffix={<Send size={16} aria-hidden="true" />}>Submit {m.ok.length} {cc(m.ok.length)}{m.forced.length ? `, override ${m.forced.length}` : ""}</DsBtn>
+          <DsBtn kind="primary" disabled={!m.ok.length || needReason} title={needReason ? "Add a reason for the override first" : undefined} onClick={() => onSubmit(m.ok.map((x) => x.d.id))} suffix={<Send size={16} aria-hidden="true" />}>Submit {m.ok.length} {cc(m.ok.length)}{m.forced.length ? `, override ${m.forced.length}` : ""}</DsBtn>
         </div>
       </div>
       <div className="bd-body">
@@ -1084,7 +1088,7 @@ function SubmitErrorsScreen({ ids, claims, onCancel, onSubmit }) {
                     {fx && fx.kind === "input" && <DsField label={fx.label} value={v} onChange={(x) => setVals({ ...vals, [g.t]: x })} />}
                     {fx && fx.kind === "select" && <DsField label={fx.label} type="select" options={fx.options} value={v} onChange={(x) => setVals({ ...vals, [g.t]: x })} />}
                     {fx ? <button type="button" className="dsb sm primary" disabled={fx.kind === "input" && !String(v).trim()} onClick={() => setFixed({ ...fixed, [g.t]: v || true })}>{fx.verb} on {g.rows.length}</button> : <span className="ad-v ad-muted">No bulk fix. Enroll the provider with the payer first.</span>}
-                    <button type="button" className="dsb sm secondary-n" onClick={() => setOver({ ...over, [g.t]: true })}>Override on {g.rows.length}</button>
+                    {SUBMIT_HARD.has(g.t) ? <span className="er-hard"><Ban size={14} aria-hidden="true" />Fix before resubmitting</span> : <DsBtn kind="neutral" onClick={() => setOver({ ...over, [g.t]: true })}>Override on {g.rows.length}</DsBtn>}
                   </div>
                 </div>
               )}
@@ -1230,40 +1234,47 @@ function ApClaimsTable({ p, m, t, setT, onOpenClaim }) {
   const toggleClaim = (x) => setClaims([x], m.claimState(x) !== "none");
   const toggleLine = (x, z) => { const l = { ...offL, [z.key]: !offL[z.key] }; const c = { ...offC }; if (offC[x.d.id]) { c[x.d.id] = false; m.lineKeys(x).forEach((y) => { l[y.key] = y.key !== z.key; }); } setT({ offC: c, offL: l }); };
   const allSt = p.rows.every((x) => m.claimState(x) === "all") ? "all" : p.rows.some((x) => m.claimState(x) !== "none") ? "some" : "none";
-  /* one row per submission (the latest one to this payer for each claim), with its procedures inside */
-  const isoOf = (mdyStr) => mdyStr.replace(/(\d+)\/(\d+)\/(\d+)/, "$3-$1-$2");
+  /* Submissions table, Claims file 11033:75660: one row per submission (the latest one to this payer for each claim);
+     expanding a row shows its procedures in a nested table */
+  const METHOD_CODE = { WAYSTAR: "WAYSTAR", FAX: "FAX", PORTAL: "PORTAL" };
   return (
-    <div className="sbt-wrap sba" role="table" aria-label={`Submissions in ${p.master}, ${p.reason}`}>
-      <div className="sbt-tbl sba-tbl">
-        <div className="sbt-r sba-r th" role="row">
-          <button type="button" className="apt-x" aria-expanded={allOpen} aria-label={allOpen ? "Collapse all submissions" : "Expand all submissions"} title={allOpen ? "Collapse all" : "Expand all"} onClick={() => setOpenC(allOpen ? {} : Object.fromEntries(p.rows.map((x) => [x.d.id, true])))}><ChevronsUpDown size={16} /></button>
-          <Box3 st={allSt} onClick={() => setClaims(p.rows, allSt !== "none")} label="Include all submissions" />
-          <span>Claim</span><span>Created Date</span><span>Submission Date</span><span>Status</span><span className="n">Total Charges</span><span>Index</span><span>Payer</span><span>Member ID</span><span>Type</span><span className="n">At stake</span>
+    <div className="sbt-wrap sba sb3" role="table" aria-label={`Submissions in ${p.master}, ${p.reason}`}>
+      <div className="sb3-tbl">
+        <div className="sb3-r th" role="row">
+          <span className="sb3-act"><button type="button" className="apt-x" aria-expanded={allOpen} aria-label={allOpen ? "Collapse all submissions" : "Expand all submissions"} title={allOpen ? "Collapse all" : "Expand all"} onClick={() => setOpenC(allOpen ? {} : Object.fromEntries(p.rows.map((x) => [x.d.id, true])))}><ChevronsUpDown size={16} /></button></span>
+          <span className="sb3-act"><Box3 st={allSt} onClick={() => setClaims(p.rows, allSt !== "none")} label="Include all submissions" /></span>
+          <span>ID</span><span>Created</span><span>Submitted</span><span>Status</span><span className="n">Total Charges</span><span>Index</span><span>Payer</span><span>Member ID</span><span>Type</span><span>Method</span><span />
         </div>
         {p.rows.map((x) => { const st = m.claimState(x), isOpen = !!openC[x.d.id], subs = subsOf(x.d), sb = subs[0], h = hashId(x.d.id), dx = DX[h % DX.length][0]; return (
           <React.Fragment key={x.d.id}>
-            <div className={"sbt-r sba-r" + (st === "none" ? " off" : "")} role="row">
-              <button type="button" className="apt-x" aria-expanded={isOpen} aria-label={`Show procedures for ${x.d.id}`} onClick={() => setOpenC({ ...openC, [x.d.id]: !isOpen })}><ChevronRight size={16} className={isOpen ? "rot" : ""} /></button>
-              <Box3 st={st} onClick={() => toggleClaim(x)} label={`Include ${x.d.id}`} />
-              <span className="sba-id">{onOpenClaim ? <button type="button" className="link" onClick={(ev) => { ev.stopPropagation(); onOpenClaim(x.d); }}>{x.d.id}</button> : x.d.id}</span>
-              <span>{LONG_DATE(addDays(x.d.dos, 1 + (subs.length - 1) * 21))}</span>
-              <span>{LONG_DATE(isoOf(sb.date))}</span>
+            <div className={"sb3-r" + (st === "none" ? " off" : "")} role="row">
+              <span className="sb3-act"><button type="button" className="apt-x" aria-expanded={isOpen} aria-label={`Show procedures for ${x.d.id}`} onClick={() => setOpenC({ ...openC, [x.d.id]: !isOpen })}><ChevronRight size={16} className={isOpen ? "rot" : ""} /></button></span>
+              <span className="sb3-act"><Box3 st={st} onClick={() => toggleClaim(x)} label={`Include the submission for ${x.d.id}`} /></span>
+              <span className="sb3-id" title={`Claim ${x.d.id}`}>{onOpenClaim ? <button type="button" className="link" onClick={(ev) => { ev.stopPropagation(); onOpenClaim(x.d); }}>{"ARC" + String(sb.id).slice(-6)}</button> : "ARC" + String(sb.id).slice(-6)}</span>
+              <span>{mdy(addDays(x.d.dos, 1 + (subs.length - 1) * 21))}</span>
+              <span>{sb.date}</span>
               <span><span className={"sbt-st " + sb.status.toLowerCase()}>{sb.status === "Paid" ? <CheckCircle2 size={14} aria-hidden="true" /> : sb.status === "Pending" ? <ArrowLeftRight size={14} aria-hidden="true" /> : sb.status === "Rejected" ? <AlertOctagon size={14} aria-hidden="true" /> : <Ban size={14} aria-hidden="true" />}{sb.status}</span></span>
-              <span className="n">{fmt(x.d.lines.reduce((a, l) => a + l.billed, 0))}</span>
+              <span className="n">{fmt(x.d.lines.reduce((a2, l) => a2 + l.billed, 0))}</span>
               <span><span className="cd-ix">Primary</span></span>
-              <span className="sbt-pay" title={x.d.plan}>{x.d.plan}</span>
+              <span className="sbt-pay" title={x.d.plan}>{x.d.plan.toUpperCase()}</span>
               <span>{"XQ" + String(h * 9973).slice(0, 7)}</span>
               <span>{sb.type || (subs.length > 1 ? "Corrected" : "Initial")}</span>
-              <span className="n">{st === "none" ? <FlagControl d={x.d} /> : fmt(m.claimStake(x))}</span>
+              <span>{METHOD_CODE[CL_METHOD[x.d.master]] || "PORTAL"}</span>
+              <span>{st === "none" && <FlagControl d={x.d} />}</span>
             </div>
             {isOpen && (
-              <div className="sbp" role="region" aria-label={`Procedures on ${x.d.id}`}>
-                <div className="sbp-tbl" role="table">
-                  <div className="sbp-r th" role="row"><span aria-hidden="true" /><Box3 st={st} onClick={() => setClaims([x], st !== "none")} label={st === "all" ? `Deselect all procedures on ${x.d.id}` : `Select all procedures on ${x.d.id}`} /><span>Procedure</span><span>Modifiers</span><span>Diagnoses</span><span>Unit Charge</span><span>Count</span><span>Total Charge</span></div>
+              <div className="sb3-exp" role="region" aria-label={`Procedures on ${x.d.id}`}>
+                <div className="sb3-in" role="table">
+                  <div className="sb3-pr th" role="row"><span className="sb3-act"><Box3 st={st} onClick={() => setClaims([x], st !== "none")} label={st === "all" ? `Deselect all procedures on ${x.d.id}` : `Select all procedures on ${x.d.id}`} /></span><span>Codes</span><span>Diagnosis Pointers</span><span>Modifiers</span><span className="n">Unit Charge</span><span className="n">Unit Count</span><span className="n">Total Charge</span></div>
                   {x.d.lines.map((l, li) => { const b = lineBal(x.d, li), key = x.d.id + "|" + li, inc = b > 0 && !offC[x.d.id] && !offL[key]; return (
-                    <div key={key} className={"sbp-r" + (b > 0 ? "" : " na")} role="row">
-                      <span aria-hidden="true" />{b > 0 ? <Box3 st={inc ? "all" : "none"} onClick={() => toggleLine(x, { key })} label={`Include ${l.cpt} on ${x.d.id}`} /> : <span title="Paid as expected, nothing to appeal" />}
-                      <span>{l.cpt}</span><span>{l.cq ? "CQ" : "-"}</span><span>{dx} <span className="apt-s">+1 more</span></span><span>{fmt(l.billed / l.units)}</span><span>{l.units}</span><span>{fmt(l.billed)}</span>
+                    <div key={key} className={"sb3-pr" + (b > 0 ? "" : " na")} role="row">
+                      <span className="sb3-act">{b > 0 ? <Box3 st={inc ? "all" : "none"} onClick={() => toggleLine(x, { key })} label={`Include ${l.cpt} on ${x.d.id}`} /> : <span title="Paid as expected, nothing to appeal" />}</span>
+                      <span>{l.cpt}</span>
+                      <span><span className="sb3-dx">{dx}</span> <span className="sb3-more">+1</span></span>
+                      <span>{l.cq ? "GP, CQ" : "GP"}</span>
+                      <span className="n">{fmt(l.billed / l.units)}</span>
+                      <span className="n">{l.units}</span>
+                      <span className="n">{fmt(l.billed)}</span>
                     </div>
                   ); })}
                 </div>
@@ -1319,43 +1330,37 @@ const ERR_COPY = [
   ["Overpaid", "Overpaid", "The payer paid more than expected."],
 ];
 const errCopy = (why) => { const f = ERR_COPY.find(([k]) => why.startsWith(k)); return f ? [f[1], f[2]] : [why, ""]; };
-function AppealsDetail({ rows, o, set }) {
+function AppealsDetail({ rows, o, set, title, desc }) {
   const tab = "send";
   const t = (o.t || {})[tab] || {};
   const setT = (p) => set({ t: { ...(o.t || {}), [tab]: { ...t, ...p } } });
   const m = apModel(rows, tab, t);
   const autoOff = t.autoOff || {};
-  const nAuto = m.live.filter((p) => p.auto && !autoOff[p.key]).length, nPrep = m.live.length - nAuto;
-  const lowPk = m.pk.filter((p) => p.under && p.rs.conf === "Low"), nReady = m.live.filter((p) => !(p.under && p.rs.conf === "Low")).length, nErr = Object.values(m.blocked).reduce((a, r) => a + r.length, 0);
+  const nErr = Object.values(m.blocked).reduce((a, r) => a + r.length, 0);
+  /* Claims file 10990:47235: Auto-Appeal and Needs Review collapsed, Errors open */
+  const autoPk = m.pk.filter((p) => p.auto && !autoOff[p.key]), revPk = m.pk.filter((p) => !(p.auto && !autoOff[p.key]));
+  const sec = (k, def, label, id, children) => { const open = o[k] !== undefined ? !!o[k] : def; return (
+    <div className="ap-s" key={k}>
+      <h4 className="ap-sh"><button type="button" className="ap-shb" aria-expanded={open} aria-controls={id} onClick={() => set({ [k]: !open })}><span className="ap-shi" aria-hidden="true"><ChevronDown size={18} className={open ? "" : "rot-n"} /></span>{label}</button></h4>
+      {open && <div id={id} className="ap-pk-list">{children}</div>}
+    </div>
+  ); };
   return (
     <>
-      {m.pk.length > 0 ? (
-        <div className="ad-sec">
-          <div className="ap-sumrow"><h4 className="ap-h"><button type="button" className="ap-hb" aria-expanded={!!o.openReady} aria-controls="ap-pk-list" onClick={() => set({ openReady: !o.openReady })}><ChevronDown size={18} className={o.openReady ? "" : "rot-n"} aria-hidden="true" />{nReady} {nReady === 1 ? "packet" : "packets"} ready</button></h4>
-            <div className="ad-seg ap-grp" role="radiogroup" aria-label="Create packets">
-              {[["reason", "By payer and reason"], ["claim", "One per claim"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={(t.groupBy || "reason") === v} className={"ad-segb" + ((t.groupBy || "reason") === v ? " on" : "")} onClick={() => setT({ groupBy: v, autoOff: {} })}>{l}</button>)}
-            </div></div>
-          {o.openReady && <div id="ap-pk-list" className="ap-pk-list">{m.pk.filter((p) => !(p.under && p.rs.conf === "Low")).map((p) => <ApPacketCard key={p.key} p={p} m={m} t={t} setT={setT} />)}</div>}
+      <div className="ap-top"><h3 className="ad-title">{title}</h3>
+        <div className="ds-seg" role="radiogroup" aria-label="Create packets">
+          {[["reason", "By payer and reason"], ["claim", "One per claim"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={(t.groupBy || "reason") === v} className={"ds-segb" + ((t.groupBy || "reason") === v ? " on" : "")} onClick={() => setT({ groupBy: v, autoOff: {} })}>{l}</button>)}
         </div>
-      ) : <div className="ad-why"><AlertTriangle size={16} aria-hidden="true" /><span>None of the selected claims can be appealed.</span></div>}
-      {m.pk.some((p) => p.under && p.rs.conf === "Low") && (
-        <div className="ad-sec">
-          <h4 className="ap-h"><button type="button" className="ap-hb" aria-expanded={o.openReview !== false} aria-controls="ap-pk-review" onClick={() => set({ openReview: o.openReview === false })}><ChevronDown size={18} className={o.openReview !== false ? "" : "rot-n"} aria-hidden="true" />{lowPk.length} {lowPk.length === 1 ? "packet" : "packets"} to review</button></h4>
-          {o.openReview !== false && <div id="ap-pk-review" className="ap-pk-list">{lowPk.map((p) => <ApPacketCard key={p.key} p={p} m={m} t={t} setT={setT} inLow />)}</div>}
-        </div>
-      )}
-      {Object.entries(m.blocked).length > 0 && (
-        <div className="ad-sec">
-          <h4 className="ap-h"><button type="button" className="ap-hb" aria-expanded={o.openErr !== false} aria-controls="ap-pk-err" onClick={() => set({ openErr: o.openErr === false })}><ChevronDown size={18} className={o.openErr !== false ? "" : "rot-n"} aria-hidden="true" />{nErr} {nErr === 1 ? "error" : "errors"}</button></h4>
-          {o.openErr !== false && (
-            <div id="ap-pk-err" className="ap-pk-list" role="list" aria-label="Claims that can't be appealed">
-              {Object.entries(m.blocked).sort((a, b) => b[1].length - a[1].length).map(([why, rs]) => { const [ttl, hint] = errCopy(why); return (
-                <div key={why} role="listitem" className="errc"><ExceptionCard lead={<AlertCircle size={18} className="errl-ic" aria-hidden="true" />} title={ttl} text={hint} rows={rs} chips={[<ClaimsChip rows={rs} />]} /></div>
-              ); })}
-            </div>
-          )}
-        </div>
-      )}
+      </div>
+      {desc && <p className="ad-desc">{desc}</p>}
+      {m.pk.length === 0 && !nErr && <div className="ad-why"><AlertTriangle size={16} aria-hidden="true" /><span>None of the selected claims can be appealed.</span></div>}
+      <div className="ap-secs">
+        {autoPk.length > 0 && sec("openAuto", false, `Auto-Appeal (${autoPk.length})`, "ap-auto", autoPk.map((p) => <ApPacketCard key={p.key} p={p} m={m} t={t} setT={setT} />))}
+        {revPk.length > 0 && sec("openRev", false, `Needs Review (${revPk.length})`, "ap-rev", revPk.map((p) => <ApPacketCard key={p.key} p={p} m={m} t={t} setT={setT} />))}
+        {nErr > 0 && sec("openErr", true, `Errors (${nErr})`, "ap-err", Object.entries(m.blocked).sort((a2, b2) => b2[1].length - a2[1].length).map(([why, rs]) => { const [ttl, hint] = errCopy(why); return (
+          <div key={why} role="listitem" className="errc"><ExceptionCard lead={<AlertCircle size={18} className="errl-ic" aria-hidden="true" />} title={ttl} text={hint} rows={rs} badges={<ClaimsChip rows={rs} />} noFoot /></div>
+        ); }))}
+      </div>
     </>
   );
 }
@@ -1509,14 +1514,6 @@ function DocTable({ docs, off, onToggle, onAll, onOpen, onUpload, manual, upload
    Types used here: text, date, currency, select, phone and area (Text Area – Outline). */
 let DSF_N = 0; /* unique ids for labels */
 /* Search Field – Outline (Design System 3.0, node 70:14411), size S, used without its label */
-function DsSearch({ value, onChange, placeholder = "Search", ariaLabel, className = "" }) {
-  return (
-    <div className={"dss " + className}>
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={ariaLabel || placeholder} />
-      {value ? <button type="button" className="dss-x" aria-label="Clear search" onClick={() => onChange("")}><X size={14} /></button> : <Search size={16} className="dss-ic" aria-hidden="true" />}
-    </div>
-  );
-}
 function DsField({ label, value, onChange, type = "text", options, disabled, wide, helper, error, rows = 3 }) {
   const id = useMemo(() => "dsf-" + slug(label) + "-" + (++DSF_N), []);
   const ch = (v) => onChange && onChange(v);
@@ -1563,18 +1560,22 @@ function PdfViewer({ pages, name, onDownload }) {
   const onScroll = () => { const b = box.current; if (!b) return; let cur = 0; refs.current.forEach((el, i) => { if (el && el.offsetTop - b.scrollTop <= b.clientHeight / 3) cur = i; }); setPg(cur); };
   return (
     <div className="pdf">
-      <div className="pdf-bar" role="toolbar" aria-label={`${name} controls`}>
-        <button type="button" className="dsm-x" aria-label="Zoom out" disabled={zoom <= 50} onClick={() => setZoom(zoom - 10)}><ZoomOut size={16} /></button>
-        <span className="pdf-z">{zoom}%</span>
-        <button type="button" className="dsm-x" aria-label="Zoom in" disabled={zoom >= 200} onClick={() => setZoom(zoom + 10)}><ZoomIn size={16} /></button>
-        <button type="button" className="link pdf-fit" onClick={() => setZoom(100)}>Fit</button>
-        <span className="pdf-sep" aria-hidden="true" />
-        <button type="button" className="dsm-x" aria-label="Previous page" disabled={pg === 0} onClick={() => go(pg - 1)}><ChevronLeft size={16} /></button>
-        <span className="pdf-pg">Page {pg + 1} of {n}</span>
-        <button type="button" className="dsm-x" aria-label="Next page" disabled={pg >= n - 1} onClick={() => go(pg + 1)}><ChevronRight size={16} /></button>
-        <span className="grow" />
-        <span className="pdf-name" title={name}>{name}</span>
-        <button type="button" className="dsm-x" aria-label={`Download ${name}`} title="Download" onClick={onDownload}><Download size={16} /></button>
+      <div className="pdf-bar pdf-bar2" role="toolbar" aria-label={`${name} controls`}>
+        <span className="pdf-grp">
+          <button type="button" className="pdf-ib ring" aria-label="Previous page" disabled={pg === 0} onClick={() => go(pg - 1)}><ChevronLeft size={18} /></button>
+          <span className="pdf-pg">{pg + 1} of {n}</span>
+          <button type="button" className="pdf-ib ring" aria-label="Next page" disabled={pg >= n - 1} onClick={() => go(pg + 1)}><ChevronRight size={18} /></button>
+        </span>
+        <span className="pdf-grp">
+          <button type="button" className="pdf-ib" aria-label="Zoom out" title="Zoom out" disabled={zoom <= 50} onClick={() => setZoom(zoom - 10)}><ZoomOut size={20} /></button>
+          <select className="pdf-zs" aria-label="Zoom" value={[50, 75, 100, 125, 150, 200].includes(zoom) ? zoom : ""} onChange={(ev) => setZoom(Number(ev.target.value))}>{!([50, 75, 100, 125, 150, 200].includes(zoom)) && <option value="">{zoom}%</option>}{[50, 75, 100, 125, 150, 200].map((z) => <option key={z} value={z}>{z}%</option>)}</select>
+          <button type="button" className="pdf-ib" aria-label="Zoom in" title="Zoom in" disabled={zoom >= 200} onClick={() => setZoom(zoom + 10)}><ZoomIn size={20} /></button>
+        </span>
+        <span className="pdf-grp">
+          <button type="button" className="pdf-ib" aria-label={`Download ${name}`} title="Download" onClick={onDownload}><Download size={20} /></button>
+          <button type="button" className="pdf-ib" aria-label="Print" title="Print" onClick={() => window.print()}><Printer size={20} /></button>
+          <button type="button" className="pdf-ib" aria-label="More options" title="More options"><MoreVertical size={20} /></button>
+        </span>
       </div>
       <div className="pdf-scroll" ref={box} onScroll={onScroll}>
         {pages.map((p, i) => (
@@ -1729,7 +1730,7 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, restore, initAutoOff,
   const [S, setS] = useState(() => { const base = { off: {}, docOff: {}, skip: {}, open: {}, extra: {}, letters: {}, lv: {}, pf: {}, order: {}, send: {}, ropen: {}, ctx: {}, ctxOpen: {}, cfile: {}, autoOff: { ...(initAutoOff || {}) }, fb: null }; if (restore) Object.keys(restore).forEach((k) => { base[k] = { ...base[k], ...restore[k] }; }); return base; }) /* a resumed packet comes back with its choices */;
   const set = (k, v) => setS((s) => ({ ...s, [k]: { ...s[k], ...v } }));
   const [active, setActive] = useState(null); /* no packet is selected until the user picks one */
-  useEffect(() => { if (startReview && pk[0]) { setActive(pk[0].key); setPanel({ key: pk[0].key, tab: "package", file: null }); } }, []);
+  useEffect(() => { openFirst(); }, []); /* the preview starts open */
   const [panel, setPanel] = useState(null); /* { key, tab, file } */
   /* the left menu follows the scroll: the packet at the top of the list is highlighted */
   const mainRef = useRef(null), raf = useRef(0);
@@ -1747,12 +1748,25 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, restore, initAutoOff,
     });
   };
   const [step, setStep] = useState(startReview ? "review" : "build");
-  const [navW, setNavW] = useState(280), [panW, setPanW] = useState(null); /* column widths the user can drag */
+  useEffect(() => { [".bd .bd-main", ".bd .bd-nav2"].forEach((q) => { const el = document.querySelector(q); if (el) el.scrollTop = 0; }); }, [step]); /* each step starts at the top */
+  const [navOff, setNavOff] = useState(false); /* the packet list can collapse to a thin rail */
+  const [navW, setNavW] = useState(300), [panW, setPanW] = useState(null); /* column widths the user can drag */
   const bodyRef = useRef(null);
   const docsOf = (p) => [...packetDocs(p, mode), ...((S.extra[p.key]) || [])];
   const live = pk.filter((p) => !S.off[p.key] && p.rows.length);
   const isAuto = (p) => !!p.auto && !S.autoOff[p.key]; /* AI builds the whole packet */
-  const ctxOpen = (p) => (S.ctxOpen[p.key] !== undefined ? !!S.ctxOpen[p.key] : !!(S.ctx[p.key] || "").trim()); /* context field opens on demand */
+  /* open the preview on the first packet that needs review, or the first packet */
+  const openFirst = () => { const f = pk.find((q) => !isAuto(q) && !S.off[q.key]) || pk.find((q) => !S.off[q.key]); if (f) { setActive(f.key); setPanel({ key: f.key, tab: "package", file: null }); } };
+  /* for automatic underpayments, Athelas AI fills in what the payer needs to know (illustrative wording per reason) */
+  const AI_CTX = {
+    escalator: "The 2026 contract escalator raised the allowed amounts on January 1, 2026. The payer kept paying the 2025 rates on these claims, so each line is short by the escalator amount.",
+    pta: "These visits were billed with the CQ modifier for services by a physical therapist assistant. The contract pays CQ lines at 100% of the rate, but the payer applied the 85% reduction.",
+    bundling: "97530 was billed with modifier 59 because it was a separate and distinct service from the other therapy codes that day. The payer bundled it anyway.",
+  };
+  const aiCtx = (p) => (isAuto(p) && p.under ? AI_CTX[p.rows[0] && p.rows[0].d.pattern] || "The payer paid below the expected amount for these claims. The attached worksheet shows the expected amount and the shortfall for each line." : "");
+  const ctxOf = (p) => (S.ctx[p.key] !== undefined ? S.ctx[p.key] : aiCtx(p));
+  const ctxIsAi = (p) => S.ctx[p.key] === undefined && !!aiCtx(p);
+  const ctxOpen = (p) => (S.ctxOpen[p.key] !== undefined ? !!S.ctxOpen[p.key] : !!(ctxOf(p) || "").trim()); /* context field opens on demand, or when it is filled in */
   const isAutoNow = isAuto;
   const autoPk = live.filter(isAuto), prepPk = pk.filter((p) => !isAuto(p));
   /* automatic packets start with every document selected; manual packets start with none */
@@ -1763,7 +1777,7 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, restore, initAutoOff,
   const nClaims = live.reduce((s, p) => s + p.rows.length, 0);
   const verb = "packets";
   const offMap = (p) => Object.fromEntries(docsOf(p).map((d) => [d.id, docOffOf(p, d.id)]));
-  const sec = (p, k) => { const v = S.open[p.key + "|" + k]; return v !== undefined ? !!v : k === "docs" && !isAuto(p); }; /* manual packets open Documentation first */
+  const sec = (p, k) => { const v = S.open[p.key + "|" + k]; if (v !== undefined) return !!v; const first = pk.find((q) => !isAuto(q)); return k === "docs" && !!first && first.key === p.key; }; /* only the first packet in Needs Review starts open, on Documentation */
   const toggleSec = (p, k) => set("open", { [p.key + "|" + k]: !sec(p, k) });
   /* selecting a card always shows the right column */
   const openPanel = (p, tab) => { if (S.off[p.key]) return; setActive(p.key); setPanel((cur) => ({ key: p.key, tab: tab || (cur && cur.key === p.key ? cur.tab : "package"), file: cur && cur.key === p.key && !tab ? cur.file : null })); }; /* a newly selected card always opens on Package; the selected card keeps its tab */
@@ -1796,7 +1810,7 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, restore, initAutoOff,
   };
   const packagePages = (p) => {
     const pages = [];
-    if (!S.skip[p.key + "|letter"] && docCount(p) > 0) pages.push({ title: "Cover letter", body: <div className="pg"><div className="pg-h"><b>Cover letter</b><span>{p.master}</span></div><pre className="pg-pre">{S.letters[p.key] != null ? S.letters[p.key] : letterText(p, S.ctx[p.key])}</pre></div> });
+    if (!S.skip[p.key + "|letter"] && docCount(p) > 0) pages.push({ title: "Cover letter", body: <div className="pg"><div className="pg-h"><b>Cover letter</b><span>{p.master}</span></div><pre className="pg-pre">{S.letters[p.key] != null ? S.letters[p.key] : letterText(p, ctxOf(p))}</pre></div> });
     const formOn = !S.skip[p.key + "|form"];
     if (formOn) { const v = { ...packetValues(p), ...(S.pf[p.key] || {}) }; const ft = (S.pf[p.key] || {}).type || (p.level === 2 ? FORM_TYPES[2] : FORM_TYPES[0]);
       pages.push({ title: ft, body: <div className="pg"><div className="pg-h"><b>{ft}</b><span>{v.payer}</span></div><div className="pg-form">{[["Date", v.date], ["Payer", v.payer], ["Plan", v.plan], ["Provider", v.provider], ["TIN / NPI", v.tin], ["Contact", v.contact + ", " + v.phone], ["Address", v.address], ["Claim ID(s)", v.ids], ["Service date(s)", v.dos], ["Remittance date(s)", v.remit], ["CPT codes", v.cpts], ["Amount in dispute", v.amount], ["Contract reference", v.contract], ["Explanation", v.explain]].map(([k, val]) => <div key={k}><span>{k}</span><span>{val}</span></div>)}</div></div> }); }
@@ -1812,17 +1826,15 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, restore, initAutoOff,
   const costOf = (p) => sendCost(sendOf(p), itemsOf(p).reduce((a, it) => a + it.pages, 0));
   const sendLabelAll = () => {
     const total = r2(ready.reduce((a, p) => a + costOf(p), 0));
-    const na = ready.filter(isAuto).length;
-    const lab = issues.length ? `Send ${live.length} ${verb}` : live.length === 1 ? `Send by ${SEND_METHODS.find((x) => x[0] === sendOf(live[0]).m)[1].toLowerCase()}` : na ? `Send ${live.length} ${verb}, ${na} automatic` : `Send ${live.length} ${verb}`;
-    return total ? `${lab}, ${fmt(total)}` : lab;
+    const lab = `Send (${live.length})`; /* "Send (13): $77.76" */
+    return total ? `${lab}: ${fmt(total)}` : lab;
   };
   /* send the packets that are ready; packets still missing details are saved as drafts */
   const send = () => {
     if (!ready.length || issues.length) return; /* drafts are off for now, so every packet must be ready */
     const ok = ready.flatMap((p) => p.rows.map((x) => x.d.id));
     onSubmit(ok, "APL-" + (4100 + claims.filter((d) => d.appeal).length + 1), true);
-    if (false) onSave(issues.map(snapshot), `Sent ${ready.length} ${ready.length === 1 ? verb.replace(/s$/, "") : verb}. Saved ${issues.length} as ${issues.length === 1 ? "a draft" : "drafts"}.`);
-    onDone();
+    onDone(ready.map((p) => ({ id: p.key, label: `${p.master}, ${p.reason}` }))); /* the Claims page confirms the send */
   };
   /* everything that belongs to one packet, so it can be resumed later */
   const snapshot = (p) => {
@@ -1856,32 +1868,52 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, restore, initAutoOff,
   const Row = ({ p, k, label, ai, right }) => {
     const ed = ai && edited(p, k), busy = regen[p.key + "|" + k];
     return (
-      <div className="bd-sr"><button type="button" className="bd-sh" aria-expanded={sec(p, k)} onClick={(ev) => { ev.stopPropagation(); toggleSec(p, k); }}><ChevronRight size={16} className={sec(p, k) ? "rot" : ""} aria-hidden="true" />{label}{ai && (busy ? <span className="bd-aig"><Sparkles size={14} aria-hidden="true" />Generating...</span> : ed ? <span className="bd-ed">Edited</span> : <span className="bd-aig"><Sparkles size={14} aria-hidden="true" />AI generated</span>)}</button>
-        {ed && !busy && <button type="button" className="dsb sm secondary-n bd-rg" onClick={(ev) => { ev.stopPropagation(); regenerate(p, k); }} title="Replace your changes with a new AI version"><Sparkles size={14} aria-hidden="true" />Generate again</button>}
+      <div className="bd-sr"><button type="button" className="bd-sh" aria-expanded={sec(p, k)} onClick={(ev) => { ev.stopPropagation(); toggleSec(p, k); }}><ChevronRight size={16} className={sec(p, k) ? "rot" : ""} aria-hidden="true" />{ai && (busy ? <span className="ai-chip"><Sparkles size={14} aria-hidden="true" />Generating...</span> : !ed && <span className="ai-chip" title="AI generated"><Sparkles size={14} aria-hidden="true" />AI</span>)}{label}{ai && ed && !busy && <span className="bd-ed">Edited</span>}</button>
+        {ed && !busy && <DsBtn kind="neutral" className="bd-rg" onClick={(ev) => { ev.stopPropagation(); regenerate(p, k); }} title="Replace your changes with a new AI version" prefix={<Sparkles size={16} aria-hidden="true" />}>Generate again</DsBtn>}
         {right}</div>
     );
   };
-  const skipBtn = (p, k) => S.skip[p.key + "|" + k] ? <span className="xc-done muted">Skipped<DsBtn kind="tertiary" onClick={(ev) => { ev.stopPropagation(); set("skip", { [p.key + "|" + k]: false }); }}>Undo</DsBtn></span> : <button type="button" className="dsb sm secondary-n" onClick={() => set("skip", { [p.key + "|" + k]: true })}>Skip</button>;
+  const skipBtn = (p, k) => S.skip[p.key + "|" + k] ? <span className="xc-done muted">Skipped<DsBtn kind="tertiary" onClick={(ev) => { ev.stopPropagation(); set("skip", { [p.key + "|" + k]: false }); }}>Undo</DsBtn></span> : <DsBtn kind="neutral" onClick={(ev) => { ev.stopPropagation(); set("skip", { [p.key + "|" + k]: true }); }}>Skip</DsBtn>;
   return (
     <div className="bd" onKeyDown={(ev) => { const t = ev.target; if (ev.key === "Escape" && pp && !["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) { ev.preventDefault(); closePanel(); } }}>
       <div className="bd-top pn">
         <div className="pn-l">
-          <h1 className="bd-title pn-t">Create Appeal Package</h1>
+          <h1 className="bd-title pn-t">Create Appeal Packages</h1>
         </div>
         <div className="pn-ctl">
-          <StepJump steps={[{ k: "build", l: "Materials", st: step === "build" ? "In progress" : "Done" }, { k: "review", l: "Review and send", st: step === "review" ? "In progress" : "Pending", off: !live.length || needDocs.length > 0 }]} current={step} onPick={(k) => { if (k === step) return; if (k === "build") { setStep("build"); setPanel(null); setActive(null); } else { const f = live[0]; setStep("review"); setPanel(null); setActive(null); } }} />
+          <StepJump steps={[{ k: "build", l: "Materials", st: step === "build" ? "In progress" : "Done" }, { k: "review", l: "Review and send", st: step === "review" ? "In progress" : "Pending", off: !live.length || needDocs.length > 0 }]} current={step} onPick={(k) => { if (k === step) return; if (k === "build") { setStep("build"); openFirst(); } else { const f = live[0]; setStep("review"); openFirst(); } }} />
           <span className="pn-div" aria-hidden="true" />
-          {step === "build" ? <DsBtn kind="destructive-tertiary" onClick={onCancel}>Cancel</DsBtn> : <DsBtn kind="tertiary" onClick={() => { setStep("build"); setPanel(null); setActive(null); }} prefix={<ArrowLeft size={18} aria-hidden="true" />}>Back</DsBtn>}
-          {step === "build" ? <DsBtn kind="primary" disabled={!live.length || needDocs.length > 0} title={needDocs.length ? `Select documentation for ${needDocs.length} ${needDocs.length === 1 ? "packet" : "packets"} first` : undefined} onClick={() => { const f = live[0]; setStep("review"); setPanel(null); setActive(null); }} suffix={<ArrowRight size={18} aria-hidden="true" />}>Continue</DsBtn>
+          {step === "build" ? <DsBtn kind="destructive-tertiary" onClick={onCancel}>Cancel</DsBtn> : <DsBtn kind="tertiary" onClick={() => { setStep("build"); openFirst(); }} prefix={<ArrowLeft size={18} aria-hidden="true" />}>Back</DsBtn>}
+          {step === "build" ? <DsBtn kind="primary" disabled={!live.length || needDocs.length > 0} title={needDocs.length ? `Select documentation for ${needDocs.length} ${needDocs.length === 1 ? "packet" : "packets"} first` : undefined} onClick={() => { const f = live[0]; setStep("review"); openFirst(); }} suffix={<ArrowRight size={18} aria-hidden="true" />}>Continue</DsBtn>
             : <DsBtn kind="primary" disabled={!ready.length || issues.length > 0} title={issues.length ? `${issues.length} ${issues.length === 1 ? "packet needs" : "packets need"} a send method or delivery details` : "Costs are illustrative"} onClick={send} suffix={<Send size={16} aria-hidden="true" />}>{sendLabelAll()}</DsBtn>}
         </div>
       </div>
-      <div ref={bodyRef} className={"bd-body" + (pp ? " withpanel" : "") + ((step === "build" ? pk : live).length <= 1 ? " single" : "")} style={{ gridTemplateColumns: [(step === "build" ? pk : live).length > 1 ? navW + "px" : null, "minmax(0,1fr)", pp ? (panW ? panW + "px" : "minmax(0,1fr)") : null].filter(Boolean).join(" ") }}>
-        {(step === "build" ? pk : live).length > 1 && <nav className="bd-nav" aria-label="Packets">
-          <ColResizer label="Resize packet list" value={navW} min={200} max={440} onChange={(v) => setNavW(v == null ? 280 : v)} />
-          <div className="bd-nh">Packets</div>
-          <DsSearch className="bd-nq" value={S.navQ || ""} onChange={(v) => setS((st) => ({ ...st, navQ: v }))} placeholder="Search packets or claims" />
-          {(() => { const b0 = step === "build" ? pk : pk.filter((p) => !S.off[p.key]); return [...b0.filter(isAuto), ...b0.filter((p) => !isAuto(p))]; })().filter((p) => { const q = (S.navQ || "").trim().toLowerCase(); return !q || `${p.master} ${p.reason}`.toLowerCase().includes(q) || p.all.some((x) => x.d.id.toLowerCase().includes(q)); }).map((p, pi, arr) => <React.Fragment key={p.key}>{(pi === 0 || isAuto(arr[pi - 1]) !== isAuto(p)) && <div className="bd-nh2">{isAuto(p) ? `Auto-appeal (${pk.filter((q) => isAuto(q) && (step === "build" || !S.off[q.key])).length})` : `Needs documentation or review (${pk.filter((q) => !isAuto(q) && (step === "build" || !S.off[q.key])).length})`}</div>}<button key={p.key} id={"bnav-" + slug(p.key)} onKeyDown={(ev) => { if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); const n = arr[(pi + (ev.key === "ArrowDown" ? 1 : -1) + arr.length) % arr.length]; const el = document.getElementById("bnav-" + slug(n.key)); if (el) el.focus(); setSpy(n.key); const c = document.getElementById("pk-" + slug(n.key)); if (c) c.scrollIntoView({ block: "start", behavior: "smooth" }); } }} type="button" aria-current={spy === p.key ? "true" : undefined} className={"bd-ni" + (spy === p.key ? " on" : "") + (S.off[p.key] ? " off" : "")} onClick={() => { openPanel(p); setSpy(p.key); setS((st) => ({ ...st, [isAuto(p) ? "grpAuto" : "grpMan"]: true })); const el = document.getElementById("pk-" + slug(p.key)); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }}><b title={`${p.master}, ${p.reason}${isAuto(p) ? ", appealed automatically" : ""}`}>{cl.groupBy === "claim" && p.all.length === 1 ? `${p.all[0].d.id}, ` : ""}{p.master}, {p.reason}</b><span>{p.rows.length} {cc(p.rows.length)}, {fmt(p.amt)} disputed</span>{p.soon != null && p.soon <= 14 && <span className={"ni-due" + (p.soon <= 7 ? " red" : "")}>Due {SHORT_DATE(addDays(TODAY, p.soon))}</span>}</button></React.Fragment>)}
+      <div ref={bodyRef} className={"bd-body" + (pp ? " withpanel" : "") + ((step === "build" ? pk : live).length <= 1 ? " single" : "")} style={{ gridTemplateColumns: [(step === "build" ? pk : live).length > 1 ? (navOff ? "44px" : navW + "px") : null, "minmax(0,1fr)", pp ? (panW ? panW + "px" : "minmax(0,1fr)") : null].filter(Boolean).join(" ") }}>
+        {(step === "build" ? pk : live).length > 1 && navOff && <nav className="bd-rail" aria-label="Packets, collapsed">
+          <button type="button" className="bd-rail-b" aria-label="Show the packet list" title="Show the packet list" aria-expanded="false" onClick={() => setNavOff(false)}><PanelLeftOpen size={18} /></button>
+        </nav>}
+        {(step === "build" ? pk : live).length > 1 && !navOff && <nav className="bd-nav bd-nav2" aria-label="Packets">
+          <ColResizer label="Resize packet list" value={navW} min={220} max={440} onChange={(v) => setNavW(v == null ? 300 : v)} />
+          <div className="bd-nsearch"><button type="button" className="bd-rail-b" aria-label="Collapse the packet list" title="Collapse the packet list" aria-expanded="true" onClick={() => setNavOff(true)}><PanelLeftClose size={18} /></button><label className="dsf-filled"><input value={S.navQ || ""} onChange={(ev) => setS((st) => ({ ...st, navQ: ev.target.value }))} placeholder="Search packets or claims" aria-label="Search packets or claims" />{S.navQ ? <button type="button" className="dss-x" aria-label="Clear search" onClick={() => setS((st) => ({ ...st, navQ: "" }))}><X size={14} /></button> : <Search size={16} aria-hidden="true" />}</label></div>
+          {(() => {
+            const b0 = pk;
+            const q = (S.navQ || "").trim().toLowerCase();
+            const match = (p) => !q || `${p.master} ${p.reason}`.toLowerCase().includes(q) || p.all.some((x) => x.d.id.toLowerCase().includes(q));
+            const groups = [["grpAuto", "Auto-Appeal", b0.filter(isAuto)], ["grpMan", "Needs Review", b0.filter((p) => !isAuto(p))]];
+            const autoOpen = S.grpAuto !== undefined ? !!S.grpAuto : !b0.some((p) => !isAuto(p)), manOpen = S.grpMan !== false;
+            const flat = [];
+            return groups.filter(([, , list]) => list.length).map(([k, label, list]) => { const open = k === "grpAuto" ? autoOpen : manOpen; const items = list.filter(match); return (
+              <React.Fragment key={k}>
+                <button type="button" className="bd-ng" aria-expanded={open} onClick={() => { setS((st) => ({ ...st, [k]: !open })); if (k === "grpAuto" && !open) closePanel(); }}><ChevronRight size={18} className={open ? "rot" : ""} aria-hidden="true" />{label} ({list.length})</button>
+                {open && items.map((p) => { const on = (active || spy) === p.key; flat.push(p); return (
+                  <button key={p.key} id={"bnav-" + slug(p.key)} type="button" aria-current={on ? "true" : undefined} className={"bd-ni2" + (on ? " on" : "")} onKeyDown={(ev) => { if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); const all = [...document.querySelectorAll(".bd-nav2 .bd-ni2")]; const i = all.indexOf(ev.currentTarget); const nx = all[(i + (ev.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]; if (nx) nx.focus(); } }} onClick={() => { openPanel(p); setSpy(p.key); setS((st) => ({ ...st, [k]: true })); const el = document.getElementById("pk-" + slug(p.key)); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }}>
+                    <span className="bd-ni2-t"><b title={`${p.master}, ${p.reason}`}>{cl.groupBy === "claim" && p.all.length === 1 ? `${p.all[0].d.id}, ` : ""}{p.master}, {p.reason}</b><span>{p.rows.length} {cc(p.rows.length)}, {fmt(p.amt)} disputed</span></span>
+                    {on && <Check size={18} className="bd-ni2-ck" aria-hidden="true" />}
+                  </button>
+                ); })}
+              </React.Fragment>
+            ); });
+          })()}
         </nav>}
         <main className="bd-main" ref={mainRef} onScroll={onScroll}>
           <div className="bd-head"><h2 className="bd-h2">{live.length < pk.length ? `${live.length} of ${pk.length}` : pk.length} {pk.length === 1 ? verb.replace(/s$/, "") : verb}</h2><span className="bd-meta">{fmt(total)} disputed, {nClaims} {cc(nClaims)}</span></div>
@@ -1889,9 +1921,12 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, restore, initAutoOff,
             const renderCard = (p) => { const off = !!S.off[p.key], docs = docsOf(p); return (
             <section key={p.key} id={"pk-" + slug(p.key)} className={"apk bd-card" + (off ? " off" : "") + (active === p.key && !off ? " act" : "")} onClick={(ev) => { if (ev.target.closest(".bd-in, button, input, textarea, label, a")) return; openPanel(p); }}>
               <div className="apk-h">
-                {step === "build" ? <Box3 st={off ? "none" : "all"} label={`Include ${p.master}, ${p.reason}`} onClick={() => { set("off", { [p.key]: !off }); if (!off && active === p.key) closePanel(); }} /> : (contractIssue(p) || sendIssue(sendOf(p))) ? <AlertCircle size={18} className="bd-warn" aria-label="Needs a send method or details" /> : <CheckCircle2 size={18} className="bd-ok" aria-label="Ready to send" />}
-                <div className="apk-t"><p className="xc-t bd-xt"><b>{cl.groupBy === "claim" && p.all.length === 1 ? `${p.all[0].d.id}, ` : ""}{p.master}, {p.reason}:</b> <DueText p={p} /> {step === "review" ? <>{p.rows.length < p.all.length ? `${p.rows.length} of ${p.all.length}` : p.rows.length} {cc(p.all.length)}, {fmt(p.amt)} disputed. {itemsOf(p).length} {itemsOf(p).length === 1 ? "file" : "files"}{!sendOf(p).m && !contractIssue(p) ? "." : `, ${contractIssue(p) || sendIssue(sendOf(p)) || sendLabel(sendOf(p), p)}.`}</> : packetExplain(p)}</p>{p.under && <span className="bd-tags under"><DsTag color="Orange">Underpayment</DsTag>{step === "build" && !isAuto(p) && !off && <DsBtn kind="tertiary" aria-expanded={ctxOpen(p)} onClick={(ev) => { ev.stopPropagation(); set("ctxOpen", { [p.key]: !ctxOpen(p) }); }} prefix={ctxOpen(p) ? null : <Plus size={16} aria-hidden="true" />}>{ctxOpen(p) ? "Hide context" : "Add context for the payer"}</DsBtn>}</span>}{p.under && step === "build" && !isAuto(p) && !off && (ctxOpen(p) || p.rs.src === "contract") && <div className="uc-in" onClick={(ev) => ev.stopPropagation()}><div className="uc">
-                        {p.rs.src === "contract" ? (
+                <Box3 st={off ? "none" : "all"} label={`${step === "review" ? "Send" : "Include"} ${p.master}, ${p.reason}`} onClick={() => { set("off", { [p.key]: !off }); if (!off && active === p.key) closePanel(); }} /> {/* same checkbox in both steps, so a packet can be left out at review too */}
+                <div className="apk-t"><p className="xc-t bd-xt"><b>{cl.groupBy === "claim" && p.all.length === 1 ? `${p.all[0].d.id}, ` : ""}{p.master}, {p.reason}:</b> <DueText p={p} /> {step === "review" ? <>{p.rows.length < p.all.length ? `${p.rows.length} of ${p.all.length}` : p.rows.length} {cc(p.all.length)}, {fmt(p.amt)} disputed. {itemsOf(p).length} {itemsOf(p).length === 1 ? "file" : "files"}{!sendOf(p).m && !contractIssue(p) ? "." : `, ${contractIssue(p) || sendIssue(sendOf(p)) || sendLabel(sendOf(p), p)}.`}</> : packetExplain(p)}</p>{p.under && <span className="bd-tags under"><DsTag color="Orange">Underpayment</DsTag>{step === "build" && !off && <DsBtn kind="tertiary" aria-expanded={ctxOpen(p)} onClick={(ev) => { ev.stopPropagation(); set("ctxOpen", { [p.key]: !ctxOpen(p) }); }} prefix={ctxOpen(p) ? null : <Plus size={16} aria-hidden="true" />}>{ctxOpen(p) ? "Hide context" : "Add context for the payer"}</DsBtn>}</span>}</div>
+                {!(pp && pp.key === p.key) && <DsBtn kind="tertiary" className="bd-open-n" disabled={off} aria-label={`Preview the package for ${p.master}, ${p.reason}`} onClick={(ev) => { ev.stopPropagation(); openPanel(p); }}>Preview</DsBtn>} {/* in review the package is always open */}
+              </div>
+              {p.under && step === "build" && !off && (ctxOpen(p) || (p.rs.src === "contract" && !isAuto(p))) && <div className="uc-in uc-wide" onClick={(ev) => ev.stopPropagation()}><div className="uc">
+                        {p.rs.src === "contract" && !isAuto(p) ? (
                           <>
                             <div className="ad-k">Contract (required)</div>
                             <p className="uc-why">The expected amount comes from your contract, so the payer needs to see it.</p>
@@ -1905,21 +1940,16 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, restore, initAutoOff,
                         ) : (
                           null
                         )}
-                        {ctxOpen(p) && <DsField label="Context for the payer (optional)" type="area" wide value={S.ctx[p.key] || ""} onChange={(val) => set("ctx", { [p.key]: val })} helper="Added to the cover letter. If you edited the letter, generate it again to include this." />}
-                      </div></div>}</div>
-                {!(pp && pp.key === p.key) && <DsBtn kind="neutral" className="bd-open-n" disabled={off} aria-label={`Preview the package for ${p.master}, ${p.reason}`} onClick={(ev) => { ev.stopPropagation(); openPanel(p); }} suffix={<PanelRightOpen size={16} aria-hidden="true" />}>Preview</DsBtn>} {/* in review the package is always open */}
-              </div>
+                        {ctxOpen(p) && <>{ctxIsAi(p) && <span className="ai-chip uc-ai" title="Filled in by Athelas AI"><Sparkles size={14} aria-hidden="true" />AI</span>}<DsField label="Context for the payer (optional)" type="area" wide value={ctxOf(p) || ""} onChange={(val) => set("ctx", { [p.key]: val })} helper={ctxIsAi(p) ? "Filled in by Athelas AI from the contract and the remittances. It is added to the cover letter, and you can edit it." : "Added to the cover letter. If you edited the letter, generate it again to include this."} /></>}
+                      </div></div>}
               {!off && step === "review" && <div data-rv={slug(p.key)}><ReviewPacket p={p} v={sendOf(p)} setV={(x) => set("send", { [p.key]: { ...(S.send[p.key] || {}), ...x } })} items={itemsOf(p)} moveItem={moveItem(p)} activity={activityOf(p)} open={{ send: S.ropen[p.key + "|send"] !== undefined ? !!S.ropen[p.key + "|send"] : !isAuto(p), order: !!S.ropen[p.key + "|order"], act: !!S.ropen[p.key + "|act"] }} toggle={(k) => set("ropen", { [p.key + "|" + k]: k === "send" ? !(S.ropen[p.key + "|send"] !== undefined ? !!S.ropen[p.key + "|send"] : !isAuto(p)) : !S.ropen[p.key + "|" + k] })} /></div>}
-                            {!off && step === "build" && isAuto(p) && (
-                <div className="auto-card"><span className="auto-txt"><Sparkles size={14} aria-hidden="true" />Athelas AI picked the documents and wrote the cover letter and payer form.</span><span className="grow" /><DsBtn kind="tertiary" onClick={() => set("autoOff", { [p.key]: true })}>Prepare it myself</DsBtn></div>
-              )}
-              {!off && step === "build" && !isAuto(p) && (
+              {!off && step === "build" && (
                 <div className="bd-secs">
-                  {Row({ p, k: "claims", label: `Submissions on this appeal (${p.all.length})` })}
+                  {Row({ p, k: "claims", label: `Submissions (${p.rows.length} selected)`, ai: isAuto(p) })}
                   {sec(p, "claims") && <div className="bd-in"><ApClaimsTable p={{ ...p, rows: p.all }} m={cm} t={cl} setT={(x) => setCl((c) => ({ ...c, ...x }))} onOpenClaim={(d) => { setActive(p.key); setPanel({ key: p.key, tab: "claims", file: null, claim: d }); }} /></div>}
-                  {Row({ p, k: "docs", label: `Documentation (${docCount(p)} of ${docs.length})`, ai: false, right: <label className="dsbtn neutral s uc-rep" onClick={(ev) => ev.stopPropagation()}><Upload size={16} aria-hidden="true" />Upload<input type="file" multiple aria-label={`Upload documents to ${p.master}, ${p.reason}`} onChange={(ev) => { const names = [...ev.target.files].map((f) => f.name); set("extra", { [p.key]: [...(S.extra[p.key] || []), ...names.map((nm, i) => ({ id: "up-" + nm + i, name: nm, cat: "Other", up: mdy(TODAY) }))] }); set("docOff", Object.fromEntries(names.map((nm, i) => [p.key + "|up-" + nm + i, false]))); set("open", { [p.key + "|docs"]: true }); ev.target.value = ""; }} /></label> })}
+                  {Row({ p, k: "docs", label: `Documentation (${docCount(p)} selected)`, ai: isAuto(p), right: <label className="dsbtn neutral s uc-rep" onClick={(ev) => ev.stopPropagation()}><Upload size={16} aria-hidden="true" />Upload<input type="file" multiple aria-label={`Upload documents to ${p.master}, ${p.reason}`} onChange={(ev) => { const names = [...ev.target.files].map((f) => f.name); set("extra", { [p.key]: [...(S.extra[p.key] || []), ...names.map((nm, i) => ({ id: "up-" + nm + i, name: nm, cat: "Other", up: mdy(TODAY) }))] }); set("docOff", Object.fromEntries(names.map((nm, i) => [p.key + "|up-" + nm + i, false]))); set("open", { [p.key + "|docs"]: true }); ev.target.value = ""; }} /></label> })}
                   {sec(p, "docs") && <div className="bd-in"><DocTable manual={!isAuto(p)} docs={docs} off={offMap(p)} onToggle={(id) => set("docOff", { [p.key + "|" + id]: !docOffOf(p, id) })} onAll={(idsL, o) => set("docOff", Object.fromEntries(idsL.map((id) => [p.key + "|" + id, o])))} onOpen={(d) => { setActive(p.key); setPanel({ key: p.key, tab: "docs", file: d }); }} onUpload={(names) => set("extra", { [p.key]: [...(S.extra[p.key] || []), ...names.map((nm, i) => ({ id: "up-" + nm + i, name: nm, cat: "Other", up: mdy(TODAY) }))] })} /></div>}
-                  {Row({ p, k: "letter", label: "Cover letter", ai: docCount(p) > 0, right: skipBtn(p, "letter") })}
+                  {Row({ p, k: "letter", label: "Cover letter", ai: isAuto(p), right: skipBtn(p, "letter") })}
                   {sec(p, "letter") && !S.skip[p.key + "|letter"] && docCount(p) === 0 && <div className="bd-in"><p className="ad-v ad-muted">Select documentation first. Athelas AI writes the cover letter from the documents you choose.</p></div>}
                   {sec(p, "letter") && !S.skip[p.key + "|letter"] && docCount(p) > 0 && (() => { const v = { ...packetValues(p), ...(S.lv[p.key] || {}) }; const setV = (k) => (val) => set("lv", { [p.key]: { ...(S.lv[p.key] || {}), [k]: val } }); return (
                     <div className="bd-in sbcs">
@@ -1938,11 +1968,11 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, restore, initAutoOff,
                       </SubCard>
                       <SubCard title="Document text">
                         <AiNote text={`Athelas AI suggested a cover letter based on the contract and the remittance ${p.rows[0].d.denial ? "denial reasons" : "variance"}.`} />
-                        <DsField label="Edit document content here" type="area" rows={14} wide value={S.letters[p.key] != null ? S.letters[p.key] : letterText(p, S.ctx[p.key])} onChange={(val) => set("letters", { [p.key]: val })} />
+                        <DsField label="Edit document content here" type="area" rows={14} wide value={S.letters[p.key] != null ? S.letters[p.key] : letterText(p, ctxOf(p))} onChange={(val) => set("letters", { [p.key]: val })} />
                       </SubCard>
                     </div>
                   ); })()}
-                  {Row({ p, k: "form", label: "Payer form", ai: true, right: skipBtn(p, "form") })}
+                  {Row({ p, k: "form", label: "Payer form", ai: isAuto(p), right: skipBtn(p, "form") })}
                   {sec(p, "form") && !S.skip[p.key + "|form"] && (() => { const base = packetValues(p), v = { ...base, ...(S.pf[p.key] || {}) }; const setV = (k) => (val) => set("pf", { [p.key]: { ...(S.pf[p.key] || {}), [k]: val } }); const ft = (S.pf[p.key] || {}).type || (p.level === 2 ? FORM_TYPES[2] : FORM_TYPES[0]); return (
                     <div className="bd-in sbcs">
                       <SubCard title="Payer form fields" defaultOpen={false} right={<span className="tf-f fx-sel"><select value={ft} onChange={(ev) => setV("type")(ev.target.value)} aria-label="Payer form type">{FORM_TYPES.map((t) => <option key={t}>{t}</option>)}</select></span>}>
@@ -1972,14 +2002,14 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, restore, initAutoOff,
               )}
             </section>
           ); };
-            const base = step === "build" ? pk : pk.filter((p) => !S.off[p.key]); /* the same groups in both steps */
+            const base = pk; /* both steps list every packet; left-out ones stay so they can be checked again */ /* the same groups in both steps */
             const autos = base.filter(isAuto), mans = base.filter((p) => !isAuto(p));
             const autoOpen = S.grpAuto !== undefined ? !!S.grpAuto : mans.length === 0, manOpen = S.grpMan !== false; /* Auto-appeal opens by default when it is the only group */
-            const head = (k, open, label, id, count) => <h3 className="bd-acc" id={id}><button type="button" className="bd-acc-b" aria-expanded={open} onClick={() => setS((st) => ({ ...st, [k]: !open }))}><ChevronDown size={18} className={open ? "" : "rot-n"} aria-hidden="true" /><span>{label}</span><span className="bd-acc-n">{count}</span></button></h3>;
+            const head = (k, open, label, id, chip) => <h3 className="bd-acc" id={id}><button type="button" className="bd-acc-b" aria-expanded={open} onClick={() => { setS((st) => ({ ...st, [k]: !open })); if (k === "grpAuto" && !open) closePanel(); }}><span className="bd-acc-ic" aria-hidden="true"><ChevronDown size={18} className={open ? "" : "rot-n"} /></span>{chip}<span>{label}</span></button></h3>;
             return (
               <>
-                {autos.length > 0 && <div className="bd-grp">{head("grpAuto", autoOpen, "Auto-appeal", "grp-auto", autos.length)}{autoOpen && autos.map(renderCard)}</div>}
-                {mans.length > 0 && <div className="bd-grp">{head("grpMan", manOpen, "Needs documentation or review", "grp-man", mans.length)}{manOpen && mans.map(renderCard)}</div>}
+                {autos.length > 0 && <div className="bd-grp">{head("grpAuto", autoOpen, `Auto-Appeal (${autos.length})`, "grp-auto", <span className="ai-chip"><Sparkles size={14} aria-hidden="true" />AI</span>)}{autoOpen && autos.map(renderCard)}</div>}
+                {mans.length > 0 && <div className="bd-grp">{head("grpMan", manOpen, `Needs Review (${mans.length})`, "grp-man")}{manOpen && mans.map(renderCard)}</div>}
               </>
             );
           })()}
@@ -2004,7 +2034,7 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, restore, initAutoOff,
                   <button type="button" className="bd-back" onClick={() => setPanel({ ...panel, file: null })}><ArrowLeft size={16} aria-hidden="true" />{panel.file.name}</button>
                   <PdfViewer key={"f" + panel.file.id} name={panel.file.name} pages={[{ title: panel.file.name, body: <DocPage d={panel.file} p={pp} /> }]} onDownload={() => saveText(panel.file.name.replace(/\.pdf$/, ".txt"), `${panel.file.name}\n${panel.file.cat}, uploaded ${panel.file.up}`)} />
                 </>
-              ) : (() => { const pages = packagePages(pp); return <PdfViewer key={"p" + pp.key} name={`${slug(pp.master + " " + pp.reason)}_package.pdf`} pages={pages} onDownload={() => saveText(`${slug(pp.master + " " + pp.reason)}_package.txt`, pages.map((x, i) => `Page ${i + 1}: ${x.title}`).join("\n") + "\n\n" + (S.letters[pp.key] != null ? S.letters[pp.key] : letterText(pp, S.ctx[pp.key])))} />; })()}
+              ) : (() => { const pages = packagePages(pp); return <PdfViewer key={"p" + pp.key} name={`${slug(pp.master + " " + pp.reason)}_package.pdf`} pages={pages} onDownload={() => saveText(`${slug(pp.master + " " + pp.reason)}_package.txt`, pages.map((x, i) => `Page ${i + 1}: ${x.title}`).join("\n") + "\n\n" + (S.letters[pp.key] != null ? S.letters[pp.key] : letterText(pp, ctxOf(pp))))} />; })()}
             </div>
           </aside>
         )}
@@ -2015,26 +2045,44 @@ function AppealBuilder({ ids, claims, mode, ask, initOffL, restore, initAutoOff,
 
 /* Options shown in the detail pane for the new single step actions */
 function ActionOptions({ it, o, set, e, rowsAll }) {
-  if (it.opt === "submit") {
+  if (it.opt === "submit") { /* same layout as Appeals: title with the grouping control, description, then sections */
     const over = o.over || {}, m = e.m, by = o.by || "error";
-    if (!m.err.length) return null;
+    const ready = m.ok.filter((x) => !submitErrors(x.d).length);
+    const byPayer = [...new Set(ready.map((x) => x.d.master))].map((mm) => ({ mm, rows: ready.filter((x) => x.d.master === mm) }));
+    const sec = (k, def, label, id, children) => { const open = o[k] !== undefined ? !!o[k] : def; return (
+      <div className="ap-s" key={k}>
+        <h4 className="ap-sh"><button type="button" className="ap-shb" aria-expanded={open} aria-controls={id} onClick={() => set({ [k]: !open })}><span className="ap-shi" aria-hidden="true"><ChevronDown size={18} className={open ? "" : "rot-n"} /></span>{label}</button></h4>
+        {open && <div id={id} className="ap-pk-list">{children}</div>}
+      </div>
+    ); };
     const status = (x) => (m.left(x).length ? <span className="xc-held">Held back</span> : <span className="xc-done"><CheckCircle2 size={16} aria-hidden="true" />Ready</span>);
     return (
-      <div className="ad-sec">
-        <div className="ap-sumrow"><div className="ad-sh">{m.held.length} {m.held.length === 1 ? "claim can't" : "claims can't"} be submitted, {m.leftCount} {m.leftCount === 1 ? "error" : "errors"} <span className="ad-ill">Illustrative errors</span></div>
-          <div className="ad-seg" role="radiogroup" aria-label="Group errors by">{[["error", "By error"], ["claim", "By claim"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={by === v} className={"ad-segb" + (by === v ? " on" : "")} onClick={() => set({ by: v })}>{l}</button>)}</div></div>
-        {by === "error" ? m.byType.map((g) => (
-          <ExceptionCard key={g.t} title={g.t} text={SUBMIT_ERROR_HELP[g.t]} label={over[g.t] ? "Submitting anyway:" : "Held back:"} rows={g.rows}
-            action={over[g.t]
-              ? <span className="xc-done"><CheckCircle2 size={16} aria-hidden="true" />Overridden<button type="button" className="link" onClick={() => set({ over: { ...over, [g.t]: false } })}>Undo</button></span>
-              : <button type="button" className="dsb sm secondary-n" onClick={() => set({ over: { ...over, [g.t]: true } })}>Override on {g.rows.length}</button>} />
-        )) : m.err.slice(0, 12).map((x) => (
-          <ExceptionCard key={x.d.id} title={`${x.d.id}, ${submitErrors(x.d).length} ${submitErrors(x.d).length === 1 ? "error" : "errors"}`} text={submitErrors(x.d).map((t) => (over[t] ? t + " (overridden)" : t)).join("; ") + "."} label="Claim:" rows={[x]} action={status(x)} />
-        ))}
-        {by === "claim" && m.err.length > 12 && <div className="ad-v ad-muted">Showing 12 of {m.err.length} claims. Review all errors to see every claim.</div>}
-        <button type="button" className="dsb sm secondary-n ad-review" onClick={() => it.review(rowsAll)}><ListChecks size={14} aria-hidden="true" />Review and fix all {m.errCount} errors</button>
-        {e.forced.length > 0 && <label className="ad-fld"><span className="ad-k">Reason for override (required, saved on each claim)</span><span className="tf-f"><input value={o.reason || ""} onChange={(ev) => set({ reason: ev.target.value })} placeholder="For example, NPI confirmed with the provider" aria-label="Reason for override" /></span></label>}
-      </div>
+      <>
+        <div className="ap-top"><h3 className="ad-title">{it.l}</h3>
+          {m.err.length > 0 && <div className="ds-seg" role="radiogroup" aria-label="Group errors by">{[["error", "By error"], ["claim", "By claim"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={by === v} className={"ds-segb" + (by === v ? " on" : "")} onClick={() => set({ by: v })}>{l}</button>)}</div>}
+        </div>
+        {it.desc && <p className="ad-desc">{it.desc}</p>}
+        <div className="ap-secs">
+          {ready.length > 0 && sec("openReady", false, `Ready to submit (${ready.length})`, "sb-ready", byPayer.map((g) => (
+            <div key={g.mm} className="errc"><ExceptionCard lead={<CheckCircle2 size={18} className="jb-ok" aria-hidden="true" />} title={g.mm} text={`${g.rows.length} ${g.rows.length === 1 ? "claim" : "claims"} with no errors.`} rows={g.rows} badges={<ClaimsChip rows={g.rows} />} noFoot /></div>
+          )))}
+          {m.byType.some((g) => SUBMIT_HARD.has(g.t)) && by === "error" && sec("openHard", true, `Fix before resubmitting (${m.byType.filter((g) => SUBMIT_HARD.has(g.t)).reduce((a, g) => a + g.rows.length, 0)})`, "sb-hard", m.byType.filter((g) => SUBMIT_HARD.has(g.t)).map((g) => (
+            <div key={g.t} className="errc"><ExceptionCard lead={<Ban size={18} className="errl-ic" aria-hidden="true" />} title={g.t} text={SUBMIT_ERROR_HELP[g.t]} rows={g.rows} noFoot
+              badges={<><ClaimsChip rows={g.rows} /><DsBtn kind="neutral" onClick={() => it.review(rowsAll)}>Fix</DsBtn></>} /></div>
+          )))}
+          {m.err.length > 0 && sec("openErr", true, `${by === "error" ? "Can be overridden" : "Errors"} (${by === "error" ? m.byType.filter((g) => !SUBMIT_HARD.has(g.t)).reduce((a, g) => a + g.rows.filter((x) => !over[g.t]).length, 0) : m.leftCount})`, "sb-err", <>
+            {by === "error" ? m.byType.filter((g) => !SUBMIT_HARD.has(g.t)).map((g) => (
+              <div key={g.t} className="errc"><ExceptionCard lead={<AlertCircle size={18} className={over[g.t] ? "jb-ok" : "errl-ic"} aria-hidden="true" />} title={g.t} text={SUBMIT_ERROR_HELP[g.t]} rows={g.rows} noFoot
+                badges={<><ClaimsChip rows={g.rows} />{over[g.t] ? <span className="xc-done"><CheckCircle2 size={16} aria-hidden="true" />Overridden<button type="button" className="link" onClick={() => set({ over: { ...over, [g.t]: false } })}>Undo</button></span> : <DsBtn kind="neutral" onClick={() => set({ over: { ...over, [g.t]: true } })}>Override</DsBtn>}</>} /></div>
+            )) : m.err.slice(0, 12).map((x) => (
+              <div key={x.d.id} className="errc"><ExceptionCard lead={<AlertCircle size={18} className={m.left(x).length ? "errl-ic" : "jb-ok"} aria-hidden="true" />} title={`${x.d.id}, ${submitErrors(x.d).length} ${submitErrors(x.d).length === 1 ? "error" : "errors"}`} text={submitErrors(x.d).map((t) => (over[t] ? t + " (overridden)" : t)).join("; ") + "."} rows={[x]} badges={status(x)} noFoot /></div>
+            ))}
+            {by === "claim" && m.err.length > 12 && <div className="ad-v ad-muted">Showing 12 of {m.err.length} claims. Review all errors to see every claim.</div>}
+            <DsBtn kind="neutral" className="ad-review" onClick={() => it.review(rowsAll)} prefix={<ListChecks size={16} aria-hidden="true" />}>Review and fix all {m.errCount} errors</DsBtn>
+            {e.forced.length > 0 && <DsField label="Reason for override (required, saved on each claim)" value={o.reason || ""} onChange={(v) => set({ reason: v })} />}
+          </>)}
+        </div>
+      </>
     );
   }
   if (it.opt === "adjust") {
@@ -2141,7 +2189,16 @@ function ActionOptions({ it, o, set, e, rowsAll }) {
       </>
     );
   }
-  if (it.opt === "appeals") return <AppealsDetail rows={rowsAll} o={o} set={set} />;
+  if (it.opt === "copyids") { /* same cards as the other details, one per payer */
+    const byPayer = [...new Set(rowsAll.map((x) => x.d.master))].map((m) => ({ m, rows: rowsAll.filter((x) => x.d.master === m) }));
+    return (
+      <div className="ad-sec">
+        <div className="ad-sh">{rowsAll.length} claim {rowsAll.length === 1 ? "ID" : "IDs"} to copy</div>
+        {byPayer.map((g) => <div key={g.m} className="errc"><ExceptionCard lead={<Copy size={18} className="cp-ic" aria-hidden="true" />} title={g.m} text={`${g.rows.length} claim ${g.rows.length === 1 ? "ID" : "IDs"}, copied one per line.`} rows={g.rows} badges={<ClaimsChip rows={g.rows} />} noFoot /></div>)}
+      </div>
+    );
+  }
+  if (it.opt === "appeals") return <AppealsDetail rows={rowsAll} o={o} set={set} title={it.l} desc={it.desc} />;
   if (it.opt === "appeal") {
     const off = o.off || {};
     const live = e.pk.filter((g) => !off[g.key]);
@@ -2202,9 +2259,8 @@ function MoreActionsPalette({ groups, count, onClose, initial, chosenRows, notif
   const isInstant = (it) => it.mode === "Instant" && !it.opt;
   const runInstant = (it) => {
     const ev2 = evalAction(it, opts[it.id] || {}); if (ev2.why || !ev2.ok.length) return;
-    it.run({ ok: ev2.ok, o: {}, e: ev2 });
-    if (it.closes) { onClose(); return; }
-    if (it.doneText) { setDone({ id: it.id }); notify && notify(it.doneText(ev2.ok.length)); }
+    onClose(); /* every one-click action closes the modal as soon as it is tapped; the card confirms */
+    it.run({ ok: ev2.ok, o: {}, e: ev2, skipped: ev2.skip.length ? { reason: ev2.reason || "Does not apply", rows: ev2.skip } : null });
   };
   const run = () => { if (!cur) return; if (isInstant(cur)) { runInstant(cur); return; } if (!ready) return; onClose(); cur.run({ ok: e.ok, o, e }); };
   const pick = (id) => setAct(id);
@@ -2229,14 +2285,15 @@ function MoreActionsPalette({ groups, count, onClose, initial, chosenRows, notif
     }
   };
   const row = (it) => {
-    const I = it.Icon, on = cur && it.id === cur.id, dis = !!evalAction(it, opts[it.id]).why;
+    const I = it.Icon, on = cur && it.id === cur.id, ev0 = evalAction(it, opts[it.id]), dis = !!ev0.why;
+    const sub = dis ? `Not available: ${(ev0.reason || whyText(ev0.why)).replace(/^./, (c) => c.toLowerCase())}` : ev0.skip.length && isInstant(it) ? `${ev0.ok.length} of ${ev0.ok.length + ev0.skip.length} claims` : null;
     return (
-      <button key={it.id} type="button" role="option" aria-selected={on} data-act={on ? "1" : undefined} className={"cmd-i" + (on ? " on" : "") + (dis ? " dis" : "")} tabIndex={on ? 0 : -1} title={isInstant(it) && !dis ? "Runs right away" : undefined} onFocus={() => { if (cur && cur.id !== it.id) pick(it.id); }} onClick={() => { pick(it.id); if (isInstant(it) && !dis) runInstant(it); }}>
+      <button key={it.id} type="button" role="option" aria-selected={on} data-act={on ? "1" : undefined} className={"cmd-i" + (on ? " on" : "") + (dis ? " dis" : "")} tabIndex={on ? 0 : -1} title={isInstant(it) && !dis ? "Runs right away" : undefined} onMouseDown={(ev) => { if (isInstant(it) && !dis) ev.preventDefault(); }} onFocus={() => { if (cur && cur.id !== it.id) pick(it.id); }} onClick={() => { if (isInstant(it) && !dis) { runInstant(it); return; } pick(it.id); }} /* one-click actions run without showing a detail */>
         <span className="cmd-ic"><I size={18} aria-hidden="true" /></span>
-        <span className="cmd-tx"><span className="cmd-l">{it.l}</span></span>
+        <span className="cmd-tx"><span className="cmd-l">{it.l}</span>{sub && <span className="cmd-sub">{sub}</span>}</span>
         {it.isNew && <span className="ad-new">New</span>}
         {done && done.id === it.id && <CheckCircle2 size={16} className="cmd-ok" aria-hidden="true" />}
-        {it.key && <span className="cmd-sc"><Kbd>{it.key}</Kbd></span>}
+        {!isInstant(it) && <ChevronRight size={20} className="cmd-chev" aria-hidden="true" />}
       </button>
     );
   };
@@ -2245,15 +2302,15 @@ function MoreActionsPalette({ groups, count, onClose, initial, chosenRows, notif
     <div className="dsm-ov" onMouseDown={(ev) => { if (ev.target === ev.currentTarget) onClose(); }}>
       <div className="dsm split" role="dialog" aria-modal="true" aria-labelledby="dsm-t" onKeyDown={onKey} ref={dlg}>
         <div className="dsm-h">
-          <div className="dsm-ht row-t"><h2 id="dsm-t" className="dsm-title">More actions</h2><span className="dsm-badge">{count} selected</span></div>
+          <div className="dsm-ht row-t"><h2 id="dsm-t" className="dsm-title">More actions</h2><span className="dstag dsm-tag" style={{ background: "rgba(89,89,89,.1)" }}>{count} selected</span></div>
           <button type="button" className="dsm-x" aria-label="Close" onClick={onClose}><DsCloseIcon /></button>
         </div>
         <div className="dsm-slot ma-body">
           <div className="ma-l">
             <div className="ma-search">
-              <label className="tf-f">
-                <span className="tf-ic"><DsSearchIcon /></span>
-                <input ref={input} placeholder="Search actions" value={q} onChange={(ev) => setQ(ev.target.value)} aria-label="Search actions" role="combobox" aria-expanded="true" aria-controls="cmd-list" />
+              <label className="dsf-filled">
+                <input ref={input} placeholder="Search" value={q} onChange={(ev) => setQ(ev.target.value)} aria-label="Search actions" role="combobox" aria-expanded="true" aria-controls="cmd-list" />
+                <Search size={16} aria-hidden="true" />
               </label>
             </div>
             <div className="cmd-body" id="cmd-list" role="listbox" aria-label="Actions" ref={list}>
@@ -2269,34 +2326,35 @@ function MoreActionsPalette({ groups, count, onClose, initial, chosenRows, notif
           <div className="ma-r" ref={detail}>
             {cur ? (
               <div className="ma-d" aria-live="polite">
-                <div className="ad-hd">
-                  <div className="ad-tile"><I size={22} aria-hidden="true" /></div>
-                  <div className="ad-hdt"><h3 className="ad-title">{cur.l}</h3><div className="ad-cat">{cur.cat}</div></div>
-                </div>
-                {cur.desc && <p className="ad-desc">{cur.desc}</p>}
+                {!["appeals", "submit"].includes(cur.opt) && <h3 className="ad-title">{cur.l}</h3>}
+                {!["appeals", "submit"].includes(cur.opt) && cur.desc && <p className="ad-desc">{cur.desc}</p>}
                 {isInstant(cur) && !e.why && <div className="ad-one"><Zap size={14} aria-hidden="true" />Runs in one click from the list.</div>}
                 {e.why ? (
-                  <div className="ad-why"><AlertTriangle size={16} aria-hidden="true" /><span>{e.why}</span></div>
+                  <div className="ad-sec">
+                    <div className="ad-sh">Not available for {count === 1 ? "this claim" : `these ${count} claims`}</div>
+                    <div className="errc"><ExceptionCard lead={<Ban size={18} className="errl-ic" aria-hidden="true" />} title={e.reason || whyText(e.why)} text={e.reason ? whyText(e.why) + "." : ""} rows={e.skip.length ? e.skip : chosenRows} badges={<ClaimsChip rows={e.skip.length ? e.skip : chosenRows} />} noFoot /></div>
+                    {cur.alt && <p className="ad-v ad-muted">{cur.alt}</p>}
+                  </div>
                 ) : (
                   <>
                     <ActionOptions key={cur.id} it={cur} o={o} set={setO} e={e} rowsAll={chosenRows} />
                     {e.skip.length > 0 && (
                       <div className="ad-sec">
                         <div className="ad-sh">{e.skip.length} {e.skip.length === 1 ? "claim" : "claims"} will be skipped</div>
-                        <ExceptionCard title={e.reason || "Does not apply"} label="Skipped:" rows={e.skip} />
+                        <div className="errc"><ExceptionCard lead={<Ban size={18} className="cp-ic" aria-hidden="true" />} title={e.reason || "Does not apply"} text="These claims stay as they are." rows={e.skip} badges={<ClaimsChip rows={e.skip} />} noFoot /></div>
                       </div>
                     )}
                     {k === 0 && cur.opt !== "appeals" && <div className="ad-why"><AlertTriangle size={16} aria-hidden="true" /><span>No claims left to run on. Change the options above.</span></div>}
                   </>
                 )}
-                {cur.undo && <p className="ad-note">{cur.undo}</p>}
+                {cur.undo && !e.why && <p className="ad-note">{cur.undo}</p>}
               </div>
             ) : <div className="ma-d"><p className="ad-desc">No action selected.</p></div>}
           </div>
         </div>
         <div className="dsm-f">
           <div className="dsm-misc">
-            <span className="cmd-sh">Run<Kbd>↵</Kbd></span>
+            <span className="cmd-sh">Enter<Kbd>↵</Kbd></span>
             <span className="cmd-sh">Move<Kbd>↑</Kbd><Kbd>↓</Kbd></span>
             <span className="cmd-sh">Details<Kbd>→</Kbd></span>
           </div>
@@ -2311,7 +2369,84 @@ function MoreActionsPalette({ groups, count, onClose, initial, chosenRows, notif
   );
 }
 
-function ClaimsPage({ claims, view, setView, sel, setSel, setOpenClaim, startAppeal, onAskAI, onTag, onReviewErrors, recent = [], loaded, goLoad, onAssign, toast, onAnalytics, customViews, onSaveView, onUpdateView, onDeleteView, preset, onPresetUsed }) {
+/* ===== Bulk action confirmation: the element that takes the Bulk Actions bar spot ===== */
+/* ===== Bulk action progress card (inspired by Drive's upload card): one card, bottom right =====
+   Header says what is happening; collapse and close on the right. A status row holds Undo or the progress line.
+   The list shows each claim (or packet) with a ring that turns into a check or an alert. 8 rows, scrolls, can expand. */
+function JobCard({ job, raised, onUndo, onClose, onSkip, onShow }) {
+  const [min, setMin] = useState(false), [all, setAll] = useState(false);
+  const isProc = job.type === "processing", P = job.P || {};
+  const unit = (n) => (P.unit || ["claim", "claims"])[n === 1 ? 0 : 1];
+  const last = {}; (job.results || []).forEach((r) => { last[r.id] = r; });
+  const okN = Object.values(last).filter((r) => r.ok).length, badN = Object.values(last).filter((r) => !r.ok).length;
+  const total = job.all ? job.all.length : 0, working = job.phase === "working", pending = job.phase === "pending";
+  const doneN = isProc ? job.idx + (job.round > 1 ? total - job.queue.length : 0) : job.idx;
+  const pastWord = isProc ? P.past : job.past;
+  let title, tone = "";
+  if (job.type === "immediate") { title = job.text; tone = "ok"; }
+  else if (pending || working) title = isProc ? `${P.ing} ${Math.min(job.idx + 1, job.queue.length)} of ${job.queue.length} ${unit(job.queue.length)}${P.tail || ""}` : job.pending;
+  else if (job.phase === "done") { title = job.doneText; tone = "ok"; }
+  else if (job.phase === "kept") { title = `${job.doneText} · ${job.skipped.ids.length} skipped`; tone = "ok"; }
+  else if (badN) { title = isProc ? `${okN} ${pastWord}, ${badN} need attention` : `${okN} ${pastWord} · ${badN} failed`; tone = "warn"; }
+  else { title = isProc ? `${okN} ${unit(okN)} ${pastWord}` : job.doneText; tone = "ok"; }
+  const label = (id) => (job.labels && job.labels[id]) || id;
+  /* failed groups first, then the rest in order */
+  const failed = Object.values(last).filter((r) => !r.ok);
+  const groups = [...new Set(failed.map((r) => r.reason))].map((reason) => ({ reason, rows: failed.filter((r) => r.reason === reason), sev: failed.find((r) => r.reason === reason).sev, fix: failed.find((r) => r.reason === reason).fix }));
+  const rest = (job.all || []).filter((id) => !last[id] || last[id].ok);
+  const current = working ? job.queue[job.idx] : null;
+  const icon = (id) => { const r = last[id]; if (!r) return id === current ? <span className="jc-ring spin" aria-label="Working" /> : <span className="jc-ring" aria-label="Waiting" />; if (r.ok) return <CheckCircle2 size={18} className="jb-ok" aria-label="Done" />; return <AlertCircle size={18} className={r.sev === "soft" ? "jb-warn" : "jp-err"} aria-label="Needs attention" />; };
+  const sk = job.skipped;
+  const rows = job.type === "immediate" ? 0 : groups.reduce((a, g) => a + g.rows.length + 1, 0) + rest.length + (sk ? sk.ids.length + 1 : 0);
+  return (
+    <div className={"jc" + (raised ? " raised" : "") + (tone ? " " + tone : "") + (job.phase === "done" ? " fade" : "")} role="status" aria-live="polite">
+      <div className="jc-h">
+        {tone === "ok" && <CheckCircle2 size={18} className="jb-ok" aria-hidden="true" />}{tone === "warn" && <AlertTriangle size={18} className="jb-warn" aria-hidden="true" />}
+        <b className="jc-t">{title}</b>
+        {job.type !== "immediate" && <button type="button" className="jb-x" aria-label={min ? "Expand progress" : "Collapse progress"} aria-expanded={!min} onClick={() => setMin(!min)}><ChevronDown size={18} className={min ? "rot-n" : ""} /></button>}
+        <button type="button" className="jb-x" aria-label="Close progress" onClick={onClose}><X size={18} /></button>
+      </div>
+      {!min && (pending || working) && (
+        <div className="jc-s">
+          <span>{pending ? "Starting in 4 seconds" : `${doneN} of ${total} done${okN || badN ? `, ${okN} ${pastWord}${badN ? `, ${badN} need attention` : ""}` : ""}`}</span>
+          {pending && <DsBtn kind="tertiary" onClick={onUndo}>Undo</DsBtn>}
+          {pending ? <span key={job.id + "d"} className="jb-line drain" aria-hidden="true" /> : <span className="jb-line prog" style={{ width: (total ? Math.round((doneN / total) * 100) : 0) + "%" }} aria-hidden="true" />}
+        </div>
+      )}
+      {!min && rows > 0 && (
+        <>
+          <ul className={"jc-l" + (all ? " all" : "")} aria-label="Items">
+            {sk && (job.phase === "kept" || job.phase === "partial") && (
+              <>
+                <li className="jc-g skip">
+                  <div className="jc-gt"><Ban size={16} className="cp-ic" aria-hidden="true" /><b>Skipped: {sk.reason}</b><span className="jc-n">{sk.ids.length}</span></div>
+                  <div className="jc-ga"><DsBtn kind="tertiary" onClick={() => onShow(sk.ids)}>Show in table</DsBtn></div>
+                </li>
+                {sk.ids.map((id) => <li key={"s" + id} className="jc-i"><Ban size={18} className="cp-ic" aria-label="Skipped" /><span className="jc-il">{id}</span></li>)}
+              </>
+            )}
+            {groups.map((g) => (
+              <React.Fragment key={g.reason}>
+                <li className={"jc-g " + (g.sev === "soft" ? "soft" : "hard")}>
+                  <div className="jc-gt"><AlertCircle size={16} className={g.sev === "soft" ? "jb-warn" : "jp-err"} aria-hidden="true" /><b>{g.reason}</b><span className="jc-n">{g.rows.length}</span></div>
+                  {g.fix && <p className="jc-fix">{g.fix}</p>}
+                  <div className="jc-ga">
+                    {isProc && g.sev === "soft" && <DsBtn kind="neutral" disabled={working} onClick={() => onSkip(g.reason)}>Skip rule and resubmit</DsBtn>}
+                    {!(isProc && g.sev === "soft") && <DsBtn kind="tertiary" onClick={() => onShow(g.rows.map((r) => r.id))}>Show in table</DsBtn>}
+                  </div>
+                </li>
+                {g.rows.map((r) => <li key={r.id} className="jc-i">{icon(r.id)}<span className="jc-il" title={r.id}>{label(r.id)}</span></li>)}
+              </React.Fragment>
+            ))}
+            {rest.map((id) => <li key={id} className="jc-i">{icon(id)}<span className="jc-il" title={id}>{label(id)}</span>{last[id] && last[id].round > 1 && <span className="jc-r">Round {last[id].round}</span>}</li>)}
+          </ul>
+          {rows > 8 && <button type="button" className="jc-more" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${total} ${unit(total)}`}</button>}
+        </>
+      )}
+    </div>
+  );
+}
+function ClaimsPage({ claims, view, setView, sel, setSel, setOpenClaim, startAppeal, onAskAI, onTag, onReviewErrors, queuedJob, onJobTaken, recent = [], loaded, goLoad, onAssign, toast, onAnalytics, customViews, onSaveView, onUpdateView, onDeleteView, preset, onPresetUsed }) {
   const custom = customViews.find((v) => v.id === view) || null;
   const kind = custom ? view : CL_BUILTIN.includes(view) ? view : "workable";
   const cfgOf = (v) => { const c = customViews.find((x) => x.id === v); return c ? { filters: [], grouping: c.grouping, cols: c.cols, sort: c.sort } : { filters: [], grouping: "status", cols: CL_DEFAULT, sort: { k: "dos", dir: -1 } }; };
@@ -2394,21 +2529,101 @@ function ClaimsPage({ claims, view, setView, sel, setSel, setOpenClaim, startApp
   const selKey = [...sel].sort().join();
   const after = done && done.key === selKey ? done : null; /* any change to the selection ends the "still selected" state */
   const finish = (text) => setDone({ text, key: [...sel].sort().join() });
+  /* ===== Confirmation after an action commits: one element in the Bulk Actions bar spot =====
+     immediate: copied, 3s. quick: 4s undo, then rows update, then done (4s) or failed (stays).
+     processing: runs claim by claim with a results panel; finished stays until dismissed. */
+  const [job, setJob] = useState(null), [jobPanel, setJobPanel] = useState(false), [failSim, setFailSim] = useState(false), [touched, setTouched] = useState({});
+  const nameOf = (to) => (to === null ? null : personOf(to).you ? "you" : personOf(to).name.split(" ")[0]);
+  const QUICK_FAIL = { assign: ["Locked by another user while they edit it", "Claim is closed, reopen it to assign"], tag: ["Claim is archived"], comment: ["Claim is archived"], attach: ["File type not accepted for this claim"], bill: ["Claim has an open appeal"], defer: ["Claim has an open appeal"], undefer: ["Claim is not deferred anymore"] };
+  const PROC = {
+    submit: { title: "Submit", ing: "Submitting", tail: "", past: "submitted", soft: "Payer rule: 97530 billed more than once this week", hard: "Missing referring provider NPI", fix: "Add the referring provider NPI on the claim, then submit again." },
+    adjust: { title: "Adjust", ing: "Adjusting", tail: "", past: "adjusted", soft: "Adjustment is over the $50 review limit", hard: "Balance changed since you started", fix: "Open the claim, check the new balance, then adjust again." },
+    pr: { title: "Push to PR", ing: "Pushing", tail: " to patient responsibility", past: "pushed to PR", soft: "Patient payment plan rule blocks new charges", hard: "No patient responsibility on file", fix: "Add the patient responsibility amount from the EOB, then push again." },
+    nextpayer: { title: "Push to next payer", ing: "Pushing", tail: " to the next payer", past: "pushed", soft: "Next payer asks for a prior authorization number", hard: "No next payer on file", fix: "Add the next payer in the claim's insurances, then push again." },
+    forms: { title: "Download forms", ing: "Downloading forms for", tail: "", past: "downloaded", soft: null, hard: "Form not available for this payer", fix: "Download the form from the payer portal instead." },
+    appeals: { title: "Send", ing: "Sending", tail: "", past: "sent", unit: ["packet", "packets"], soft: null, hard: "The fax line did not answer", fix: "Try again later, or choose another send method." },
+  };
+  const startImmediate = (text) => setJob({ id: Date.now(), type: "immediate", phase: "done", text });
+  const startQuick = (kind, rows, opt = {}) => {
+    const ids = rows.map((x) => x.d.id), n = ids.length, c = `${n} ${n === 1 ? "claim" : "claims"}`;
+    const who = kind === "assign" ? nameOf(opt.to) : null;
+    const L = {
+      assign: opt.to === null ? [`Unassigning ${c}`, `Unassigned ${c}`, "unassigned"] : [`Assigning ${c} to ${who}`, `Assigned ${c} to ${who}`, "assigned"],
+      tag: [`Tagging ${c}`, `Tagged ${c}${opt.add && opt.add.length ? ` with ${opt.add.join(", ")}` : ""}${opt.rem && opt.rem.length ? `${opt.add && opt.add.length ? ", " : " by "}removing ${opt.rem.join(", ")}` : ""}`, "tagged"],
+      comment: [`Commenting on ${c}`, `Commented on ${c}${opt.files ? ` with ${opt.files} ${opt.files === 1 ? "file" : "files"}` : ""}`, "commented"],
+      attach: [`Attaching ${opt.files} ${opt.files === 1 ? "file" : "files"} to ${c}`, `Attached ${opt.files} ${opt.files === 1 ? "file" : "files"} to ${c}`, "attached"],
+      bill: [`Marking ${c} as intended to bill`, `Marked ${c} as intended to bill`, "marked"],
+      notbill: [`Marking ${c} as not intended to bill`, `Marked ${c} as not intended to bill`, "marked"],
+      defer: [`Deferring ${c} until ${SHORT_DATE(addDays(TODAY, 30))}`, `Deferred ${c} until ${SHORT_DATE(addDays(TODAY, 30))}`, "deferred"],
+      undefer: [`Canceling deferral on ${c}`, `Canceled deferral on ${c}`, "resumed"],
+    }[kind];
+    const applyMany = kind === "assign" ? (xs) => onAssign(xs, opt.to) : kind === "tag" ? (xs) => onTag(xs, opt.add || [], opt.rem || []) : null;
+    const reasons = QUICK_FAIL[kind] || ["Claim changed while this was running"];
+    const failAt = new Set(failSim ? (n >= 3 ? [1, n - 1] : [0]) : []);
+    setJobPanel(false);
+    setJob({ id: Date.now(), all: ids, skipped: opt.skipped ? { reason: opt.skipped.reason, ids: opt.skipped.rows.map((x) => x.d.id) } : null, type: "quick", kind, title: { assign: "Assign", tag: "Tag", comment: "Comment", attach: "Attach documents", bill: "Mark as intended to bill", notbill: "Mark as not intended to bill", defer: "Defer", undefer: "Cancel deferral" }[kind], phase: "pending", queue: ids, idx: 0, round: 1, results: [], pending: L[0], doneText: L[1], past: L[2], applyMany, tick: Math.max(40, Math.min(160, 2200 / Math.max(1, n))),
+      outcome: (id, i) => (failAt.has(i) ? { ok: false, reason: reasons[i % reasons.length], sev: "hard" } : { ok: true }) });
+  };
+  const startProcess = (kind, rows) => startProcessItems(kind, rows.map((x) => ({ id: x.d.id })));
+  const startProcessItems = (kind, items) => {
+    const ids = items.map((x) => x.id), P = PROC[kind];
+    setJobPanel(false);
+    setJob({ id: Date.now(), all: ids, type: "processing", kind, P, title: P.title, phase: "working", queue: ids, labels: Object.fromEntries(items.map((x) => [x.id, x.label || x.id])), idx: 0, round: 1, results: [], resent: {}, tick: kind === "appeals" ? 450 : 170, apply: null,
+      outcome: (id, i, round) => {
+        if (!failSim || round > 1) return { ok: true };
+        if (P.soft && i % 7 === 3) return { ok: false, reason: P.soft, sev: "soft" };
+        if (i % 11 === 5) return { ok: false, reason: P.hard, sev: "hard", fix: P.fix };
+        return { ok: true };
+      } });
+  };
+  /* the job runs one claim at a time */
+  useEffect(() => {
+    if (!job) return undefined;
+    let t;
+    if (job.phase === "pending") t = setTimeout(() => setJob((j) => (j && j.id === job.id ? { ...j, phase: "working" } : j)), 4000);
+    else if (job.phase === "working") {
+      if (job.idx >= job.queue.length) {
+        const last = {}; job.results.forEach((r) => { last[r.id] = r; });
+        const bad = Object.values(last).filter((r) => !r.ok).length;
+        setJob((j) => (j && j.id === job.id ? { ...j, phase: j.type === "processing" ? "finished" : bad ? "partial" : j.skipped ? "kept" : "done" } : j)); /* skipped claims keep the card open */
+        if (job.kind === "forms") saveText("submission-forms.txt", job.results.filter((r) => r.ok).map((r) => `CMS-1500 for ${r.id}`).join("\n"));
+      } else {
+        t = setTimeout(() => {
+          /* a few claims per tick keeps big selections quick while rows still update in order */
+          const chunk = Math.max(1, Math.ceil(job.queue.length / (job.type === "processing" ? 40 : 18)));
+          const ids = job.queue.slice(job.idx, job.idx + chunk);
+          const res = ids.map((id, k) => ({ id, round: job.round, ...job.outcome(id, job.idx + k, job.round) }));
+          const okIds = res.filter((r) => r.ok).map((r) => r.id);
+          if (okIds.length && job.applyMany) job.applyMany(okIds); else if (job.apply) okIds.forEach((id) => job.apply(id));
+          setTouched((tc) => { const n = { ...tc }; ids.forEach((id) => { n[id] = true; }); return n; });
+          setJob((j) => (j && j.id === job.id ? { ...j, idx: j.idx + ids.length, results: [...j.results, ...res] } : j));
+        }, job.tick);
+      }
+    } else if (job.phase === "done") t = setTimeout(() => setJob((j) => (j && j.id === job.id ? null : j)), job.type === "immediate" ? 3000 : 4000);
+    return () => clearTimeout(t);
+  }, [job]);
+  useEffect(() => { if (!job) { const t = setTimeout(() => setTouched({}), 1200); return () => clearTimeout(t); } return undefined; }, [job]);
+  const endJob = () => { setJob(null); setJobPanel(false); };
+  useEffect(() => { if (queuedJob) { startProcessItems(queuedJob.kind, queuedJob.items); onJobTaken && onJobTaken(); } }, [queuedJob]); /* commits from a full view */
+  const skipRule = (reason) => setJob((j) => { const ids = j.results.filter((r) => r.round === j.round && !r.ok && r.reason === reason).map((r) => r.id); return { ...j, phase: "working", queue: ids, idx: 0, round: j.round + 1, resent: { ...j.resent, [reason]: true } }; });
+  const showInTable = (ids) => { setSel(ids); setTimeout(() => { const row = [...document.querySelectorAll(".clrow")].find((r) => r.textContent.includes(ids[0])); if (row) row.scrollIntoView({ block: "center", behavior: "smooth" }); }, 50); };
   const exportSelected = () => { const rows = sorted.filter((x) => sel.includes(x.d.id)); exportRows(rows, "selected-claims.csv", true); finish(`Downloaded ${plural(rows.length)}`); };
-  const assignSelected = () => { onAssign(sel, "LR"); finish(`Assigned ${plural(sel.length)} to you`); };
-  const unassignSelected = () => { onAssign(sel, null); finish(`Unassigned ${plural(sel.length)}`); };
+  const assignSelected = () => startQuick("assign", sorted.filter((x) => sel.includes(x.d.id)), { to: "LR" });
+  const unassignSelected = () => startQuick("assign", sorted.filter((x) => sel.includes(x.d.id)), { to: null });
   const copyText = (text) => { try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).catch(() => {}); return; } } catch (e) { /* fall back */ } const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) { /* ignore */ } t.remove(); };
   const selRows = () => sorted.filter((x) => sel.includes(x.d.id));
   const closeCmd = () => { setCmdOpen(false); setTimeout(() => { if (moreBtn.current) moreBtn.current.focus(); }, 0); };
   const askAI = () => onAskAI && onAskAI(selRows().map((x) => x.d));
   const actionGroups = bulkActions(selRows(), {
     notInDemo: () => toast("Not part of this demo"),
-    copyIds: () => { const r = selRows(); copyText(r.map((x) => x.d.id).join("\n")); finish(`Copied ${r.length} claim ${r.length === 1 ? "ID" : "IDs"}`); },
-    copyUrls: () => { const r = selRows(); copyText(r.map((x) => "https://air.example.com/claims/" + x.d.id).join("\n")); finish(`Copied ${r.length} claim ${r.length === 1 ? "URL" : "URLs"}`); },
-    assign: assignSelected,
+    copyIds: () => { const r = selRows(); copyText(r.map((x) => x.d.id).join("\n")); startImmediate(`Copied ${r.length} claim ${r.length === 1 ? "ID" : "IDs"}`); },
+    copyUrls: () => { const r = selRows(); copyText(r.map((x) => "https://air.example.com/claims/" + x.d.id).join("\n")); startImmediate(`Copied ${r.length} claim ${r.length === 1 ? "URL" : "URLs"}`); },
+    assign: () => startQuick("assign", selRows(), { to: "LR" }),
+    quick: (kind, rows, opt) => { startQuick(kind, rows, opt); return true; },
+    process: (kind, rows) => { startProcess(kind, rows); return true; },
     errors: (rows) => { setCmdOpen(false); onReviewErrors && onReviewErrors(rows.map((x) => x.d.id)); },
-    tag: (ok, add, rem) => { onTag(ok.map((x) => x.d.id), add, rem); finish(`Updated tags on ${plural(ok.length)}${add.length ? `, ${add.length} added` : ""}${rem.length ? `, ${rem.length} removed` : ""}`); },
-    assignTo: (id) => { onAssign(sel, id); finish(id ? `Assigned ${plural(sel.length)} to ${personOf(id).you ? "you" : personOf(id).name}` : `Unassigned ${plural(sel.length)}`); },
+    tag: (ok, add, rem) => startQuick("tag", ok, { add, rem }),
+    assignTo: (id) => startQuick("assign", selRows(), { to: id }),
     appeal: (ok, opt) => startAppeal(ok.map((x) => x.d.id), opt),
     done: (text) => finish(text),
     ai: askAI,
@@ -2569,7 +2784,7 @@ function ClaimsPage({ claims, view, setView, sel, setSel, setOpenClaim, startApp
                     </td></tr>
                   )}
                   {open && g.items.slice(0, limits[g.key] || 150).map((x) => (
-                    <tr key={x.d.id} className={"clrow" + (sel.includes(x.d.id) ? " picked" : "")} onClick={() => setOpenClaim(x.d.id)}>
+                    <tr key={x.d.id} className={"clrow" + (sel.includes(x.d.id) ? " picked" : "") + (touched[x.d.id] ? " row-upd" : "")} onClick={() => setOpenClaim(x.d.id)}>
                       <td className="sel" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={"Select " + x.d.id} checked={sel.includes(x.d.id)} onChange={() => toggle(x.d.id)} /></td>
                       {vcols.map(([k]) => <td key={k} className={k === "asg" ? "asg-c" : ""}>{cell(k, x)}</td>)}
                     </tr>
@@ -2582,8 +2797,9 @@ function ClaimsPage({ claims, view, setView, sel, setSel, setOpenClaim, startApp
           </tbody>
         </table>
       </div>
+      {job && <JobCard key={job.id} job={job} raised={sel.length > 0} onUndo={endJob} onClose={endJob} onSkip={skipRule} onShow={showInTable} />}
       {sel.length > 0 && (
-        <div className="bulkbar" role="region" aria-label="Bulk actions">
+        <div className={"bulkbar" + (job ? " withjob" : "")} role="region" aria-label="Bulk actions">
           <div className="bb-sel">
             <span className="bb-count" aria-hidden="true">{sel.length}</span>
             {after && <span className="bb-still">still selected</span>}
@@ -3220,6 +3436,7 @@ export default function App() {
   const [openClaim, setOpenClaim] = useState(null);
   const [appealIds, setAppealIds] = useState(null);
   const [errIds, setErrIds] = useState(null); /* claims open in the submission errors screen */
+  const [queuedJob, setQueuedJob] = useState(null); /* a commit from a full view, confirmed once the Claims page is back */
   const [pending, setPending] = useState({}); /* claim id -> saved packet key, for unfinished appeal packages */
   const [savedPk, setSavedPk] = useState({}); /* saved packet key -> what is needed to resume it */
   const [flags, setFlags] = useState({}); /* claims flagged for follow-up */
@@ -3291,8 +3508,8 @@ export default function App() {
           </header>
           <div className="workrow">
           <main className={"canvas" + (appealIds || errIds ? " flowing" : "")}>
-            {errIds ? <SubmitErrorsScreen key={errIds.join()} ids={errIds} claims={claims} onCancel={() => setErrIds(null)} onSubmit={(n, ov) => { setErrIds(null); toast(`Submitted ${n} ${n === 1 ? "claim" : "claims"}${ov ? `, ${ov} with override` : ""}`); }} /> : appealIds && appealOpt ? <AppealBuilder key={appealIds.join()} ids={appealIds} claims={claims} mode={appealOpt.mode} ask={appealOpt.ask} initOffL={appealOpt.offL} restore={appealOpt.restore} initAutoOff={appealOpt.autoOff} startReview={appealOpt.startReview} initGroupBy={appealOpt.groupBy} initSub={appealOpt.sub} onCancel={() => setAppealIds(null)} onSubmit={submitAppeals} onSave={(snaps, msg) => { setSavedPk((sp) => { const n = { ...sp }; snaps.forEach((x) => { n[x.key] = x; }); return n; }); setPending((pd) => { const n = { ...pd }; snaps.forEach((x) => x.ids.forEach((id) => { n[id] = x.key; })); return n; }); toast(msg); }} onDone={() => { setAppealIds(null); setView("cv-appeals"); setSel([]); }} /> : appealIds ? <AppealPackageFlow key={appealIds.join()} ids={appealIds} claims={claims} setAiHook={setAiHook} onCancel={() => setAppealIds(null)} onSubmit={submitAppeals} onViewAppeals={() => { setAppealIds(null); setView("cv-appeals"); setSel([]); }} /> : (
-              <ClaimsPage onReviewErrors={(ids) => setErrIds(ids)} onTag={(ids, add, rem) => setTagMap((m) => { const n = { ...m }; ids.forEach((id) => { const cur = m[id] || seedTags(id); n[id] = [...new Set([...cur.filter((t) => !rem.includes(t)), ...add])]; }); return n; })} claims={claims} view={view} setView={setView} sel={sel} setSel={setSel} setOpenClaim={viewClaim} recent={recent} onAskAI={(ds) => { setAiHook({ context: baseContext + ` Selected claims (${ds.length}): ` + ds.slice(0, 40).map((d) => `${d.id} ${d.master} ${d.plan}, ${d.status === "underpaid" ? "underpaid by " + fmt(d.variance) : d.status}${d.appeal ? ", appeal " + d.appeal.status : ""}`).join("; ") + ".", prompts: [{ q: "Summarize the selected claims" }, { q: "Which selected claims should I appeal first?" }] }); setAiOpen(true); }} startAppeal={startAppeal} loaded goLoad={() => toast(NOT_IN_DEMO)} onAssign={(ids, v) => setAssign((p) => { const n = { ...p }; ids.forEach((id) => { n[id] = v; }); return n; })} toast={toast} onAnalytics={() => toast(NOT_IN_DEMO)} preset={null} onPresetUsed={() => {}} customViews={customViews}
+            {errIds ? <SubmitErrorsScreen key={errIds.join()} ids={errIds} claims={claims} onCancel={() => setErrIds(null)} onSubmit={(ids) => { setErrIds(null); setQueuedJob({ kind: "submit", items: ids.map((id) => ({ id })) }); }} /> : appealIds && appealOpt ? <AppealBuilder key={appealIds.join()} ids={appealIds} claims={claims} mode={appealOpt.mode} ask={appealOpt.ask} initOffL={appealOpt.offL} restore={appealOpt.restore} initAutoOff={appealOpt.autoOff} startReview={appealOpt.startReview} initGroupBy={appealOpt.groupBy} initSub={appealOpt.sub} onCancel={() => setAppealIds(null)} onSubmit={submitAppeals} onSave={(snaps, msg) => { setSavedPk((sp) => { const n = { ...sp }; snaps.forEach((x) => { n[x.key] = x; }); return n; }); setPending((pd) => { const n = { ...pd }; snaps.forEach((x) => x.ids.forEach((id) => { n[id] = x.key; })); return n; }); toast(msg); }} onDone={(packets) => { setAppealIds(null); setView("cv-appeals"); setSel([]); if (packets && packets.length) setQueuedJob({ kind: "appeals", items: packets }); }} /> : appealIds ? <AppealPackageFlow key={appealIds.join()} ids={appealIds} claims={claims} setAiHook={setAiHook} onCancel={() => setAppealIds(null)} onSubmit={submitAppeals} onViewAppeals={() => { setAppealIds(null); setView("cv-appeals"); setSel([]); }} /> : (
+              <ClaimsPage queuedJob={queuedJob} onJobTaken={() => setQueuedJob(null)} onReviewErrors={(ids) => setErrIds(ids)} onTag={(ids, add, rem) => setTagMap((m) => { const n = { ...m }; ids.forEach((id) => { const cur = m[id] || seedTags(id); n[id] = [...new Set([...cur.filter((t) => !rem.includes(t)), ...add])]; }); return n; })} claims={claims} view={view} setView={setView} sel={sel} setSel={setSel} setOpenClaim={viewClaim} recent={recent} onAskAI={(ds) => { setAiHook({ context: baseContext + ` Selected claims (${ds.length}): ` + ds.slice(0, 40).map((d) => `${d.id} ${d.master} ${d.plan}, ${d.status === "underpaid" ? "underpaid by " + fmt(d.variance) : d.status}${d.appeal ? ", appeal " + d.appeal.status : ""}`).join("; ") + ".", prompts: [{ q: "Summarize the selected claims" }, { q: "Which selected claims should I appeal first?" }] }); setAiOpen(true); }} startAppeal={startAppeal} loaded goLoad={() => toast(NOT_IN_DEMO)} onAssign={(ids, v) => setAssign((p) => { const n = { ...p }; ids.forEach((id) => { n[id] = v; }); return n; })} toast={toast} onAnalytics={() => toast(NOT_IN_DEMO)} preset={null} onPresetUsed={() => {}} customViews={customViews}
                 onSaveView={(v) => { const id = "cv-" + slug(v.name) + "-" + customViews.length; setCustomViews((p) => [...p, { ...v, id }]); setView(id); toast(`Saved the view "${v.name}"`); }}
                 onUpdateView={(id, patch) => { setCustomViews((p) => p.map((x) => (x.id === id ? { ...x, ...patch } : x))); toast("View updated"); }}
                 onDeleteView={(id) => { setCustomViews((p) => p.filter((x) => x.id !== id)); setView("workable"); toast("View deleted"); }} />
@@ -3305,7 +3522,6 @@ export default function App() {
       {detail && !appealIds && !errIds && <ClaimFlyout d={detail} onClose={() => setOpenClaim(null)} startAppeal={startAppeal} openDoc={openDoc} saved={pending[detail.id] && !appeals[detail.id] ? savedPk[pending[detail.id]] : null} onResume={(x) => startAppeal(x.ids, { mode: x.mode, ask: x.ask, offL: x.offL, restore: x.S, groupBy: x.groupBy, sub: x.sub })} />}
       {doc && <DocModal doc={doc} contracts={contracts} onClose={() => setDoc(null)} />}
       {msg && <div className="toast" role="status">{msg}</div>}
-      <div className="illus" aria-label="Illustrative data">Illustrative data. All payers, patients and amounts are fictional.</div>
     </div></DraftsCtx.Provider></FlagCtx.Provider>
   );
 }
@@ -4506,6 +4722,7 @@ h1{font-size:18px;font-weight:600;line-height:1.2;margin:0}.h2{font-size:18px;fo
 .er-ov{color:#737373;flex:none;margin-top:1px}
 .er-fix{padding:0 16px 14px 46px;display:flex;flex-direction:column;gap:10px}
 .er-acts{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+.er-hard{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px;border-radius:8px;background:rgba(181,43,43,.08);color:#b52b2b;font-size:12px;font-weight:500}
 .er-acts .dsf{min-width:260px;flex:1}
 .er-o{flex:2;min-width:0;display:flex;gap:4px;flex-wrap:wrap}
 .er-chip{height:20px;padding:0 6px;border-radius:5px;background:rgba(194,112,35,.12);color:#9a5a1c;font-size:11px;display:inline-grid;place-items:center;white-space:nowrap}
@@ -4620,6 +4837,9 @@ h1{font-size:18px;font-weight:600;line-height:1.2;margin:0}.h2{font-size:18px;fo
 .und-note{margin:0 16px 12px}
 .uc{display:flex;flex-direction:column;gap:10px}
 .uc-in{margin-top:10px;width:100%}
+.uc-in.uc-wide{margin:0;width:auto;padding:0 16px 14px 46px;box-sizing:border-box}
+.uc{position:relative}
+.uc .uc-ai{position:absolute;right:0;top:0;height:22px;padding:0 6px;font-size:12px}
 .bd-grp{display:flex;flex-direction:column;gap:12px}
 .ap-tabs.bd-mtabs{flex:none}
 .app .bd-grp-h{margin:4px 0 0;font-size:15px}
@@ -4855,6 +5075,201 @@ h1{font-size:18px;font-weight:600;line-height:1.2;margin:0}.h2{font-size:18px;fo
 .ds-alert.info{background:rgba(65,107,207,.08);border:1px solid rgba(65,107,207,.25)}
 .ds-alert.info svg{flex:none;margin-top:2px;color:#2b5fd9}
 .ds-alert b{font-weight:600}
+/* More actions modal, Claims file 10979:12332 */
+.app .dsm-title{font-size:22px}
+.app .ma-l{width:300px;flex:none}
+.dsm-tag{height:28px}
+.app .dsf-filled{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:6px;background:rgba(0,0,0,.05);color:#454545}
+.app .dsf-filled input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:0;font:inherit;font-size:13px;color:#1f1f1f}
+.app .dsf-filled input::placeholder{color:#737373}
+.app .dsf-filled:focus-within{box-shadow:0 0 0 2px rgba(17,50,238,.35)}
+.app .cmd-i{padding:6px 8px 6px 10px;align-items:center}
+.app .cmd-i.on{background:rgba(17,50,238,.1)}
+.cmd-chev{flex:none;color:#454545;margin-left:auto}
+.cmd-i.dis .cmd-chev{opacity:.4}
+.app .ma-d .ad-title{font-size:18px;font-weight:600;line-height:normal;margin:0}
+.ap-top{display:flex;align-items:center;gap:12px}
+.ap-top .ad-title{flex:1;min-width:0}
+.app .ma-d .ad-desc{max-width:none;width:100%}
+.app .ap-div{width:100%;height:1px;border:0;margin:0;background:rgba(0,0,0,.1)}
+.app .ma-d .ap-h{font-size:15px;font-weight:500}
+.app .ma-d .ap-hb svg{width:20px;flex:none;color:#454545}
+.app .ma-d .xc{border-color:rgba(0,0,0,.12);border-radius:12px;padding:12px 16px}
+.app .ma-d #ap-pk-review .xc{background:rgba(0,0,0,.02)}
+.app .ma-d .errc .xc{background:#fff}
+.app .ma-d .errc .xc-top{align-items:center}
+.app .ma-d .errc .xc-badges{max-width:none}
+.app .xc-cnt{background:rgba(0,0,0,.05);border:0;padding:0 6px 0 8px}
+.app .xc-cnt:hover{background:rgba(0,0,0,.08)}
+.xc-cnt.one{background:rgba(0,0,0,.05)}
+.xc-cnt svg{color:#454545}
+/* packet list, Claims file 10985:45395 (Dropdown Menu) */
+.app .bd-nav2{padding:0 6px 6px;gap:0;background:#fff;border-right:1px solid rgba(0,0,0,.1)}
+.bd-nsearch{position:sticky;top:0;z-index:2;background:#fff;padding:8px 2px;margin:0 -6px 0;padding-left:8px;padding-right:8px}
+.app .bd-ng{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 8px 6px 10px;border:0;border-radius:8px;background:transparent;text-align:left;font:inherit;font-size:13px;color:rgba(0,0,0,.4);cursor:pointer}
+.app .bd-ng:hover{background:rgba(89,89,89,.05)}
+.bd-ng svg{flex:none;color:rgba(0,0,0,.4)}
+.app .bd-ni2{display:flex;align-items:flex-start;gap:4px;width:100%;min-height:56px;padding:6px 8px 6px 10px;border:0;border-radius:8px;background:transparent;text-align:left;font:inherit;cursor:pointer}
+.app .bd-ni2:hover{background:rgba(89,89,89,.05)}
+.app .bd-ni2.on{background:rgba(17,50,238,.1)}
+.bd-ni2-t{flex:1;min-width:0;display:flex;flex-direction:column;padding-top:1.5px}
+.bd-ni2-t b{font-weight:400;font-size:13px;line-height:1.6;color:#1f1f1f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd-ni2-t span{font-size:13px;line-height:1.6;color:#737373;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd-ni2-ck{flex:none;margin-top:3px;color:#1132ee}
+.bd-nsearch{display:flex;align-items:center;gap:6px}
+.bd-nsearch .dsf-filled{flex:1;min-width:0}
+.bd-rail{min-height:0;display:flex;flex-direction:column;align-items:center;padding:8px 0;border-right:1px solid rgba(0,0,0,.1);background:#fff}
+.app .bd-rail-b{flex:none;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:#454545;cursor:pointer}
+.app .bd-rail-b:hover{background:rgba(89,89,89,.08)}
+/* Claims file 10985:39911: accordion headers, AI chip, selected card, PDF viewer */
+.app .bd-acc{display:flex;align-items:center;gap:8px}
+.app .bd-acc-b{flex:1;font-size:15px;font-weight:500;gap:4px;height:32px;padding:0 4px 0 0}
+.app .bd-sh{white-space:nowrap;flex:1 1 auto;min-width:max-content}
+.app .bd-sr{flex-wrap:wrap;row-gap:4px;justify-content:flex-end}
+.app .bd-sh>svg{flex:none}
+.app .ai-chip svg,.app .bd-acc-b .ai-chip svg{color:#1132ee}
+.bd-sr .ai-chip,.bd-acc-b .ai-chip{flex:none;margin:0 2px 0 0;height:24px;padding:0 6px}
+.bd-sr{gap:8px}
+.bd-acc-ic{display:grid;place-items:center;width:28px;height:28px;border-radius:100px;color:#454545}
+.ai-chip{flex:none;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px;border-radius:8px;background:rgba(17,50,238,.05);color:#1132ee;font-size:13px;font-weight:500}
+.app .bd-grp .bd-card{border-radius:8px}
+.app .bd-grp .bd-card.act{border-color:#1132ee;box-shadow:none}
+.app .bd-main{padding-top:20px;background:#fff}
+.pdf-bar2{height:52px;justify-content:space-between;gap:16px;padding:12px 16px 12px 12px;border-bottom:1px solid #e6e6e6}
+.pdf-grp{display:flex;align-items:center;gap:12px}
+.pdf-grp+.pdf-grp{gap:4px}
+.app .pdf-ib{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50px;background:transparent;color:#454545;cursor:pointer}
+.app .pdf-ib:hover:not(:disabled){background:rgba(89,89,89,.08)}
+.app .pdf-ib:disabled{opacity:.4;cursor:default}
+.app .pdf-ib.ring{border:1px solid #e6e6e6}
+.pdf-bar2 .pdf-pg{font-size:14px;color:#1a1a1a;white-space:nowrap}
+.app .pdf-zs{height:22px;border:0;background:transparent;font:inherit;font-size:13px;color:#1f1f1f;cursor:pointer}
+.app .pdf-scroll{background:#f7f7f7;padding:16px}
+.app .pdf-page{border-radius:8px;border:0;box-shadow:none;padding:20px}
+/* submissions table (Claims file 11033:75660), Data Table Contained */
+.app .sb3{border:1px solid rgba(0,0,0,.1);border-radius:8px;overflow-x:auto;background:#fff}
+.sb3-tbl{min-width:1300px}
+.sb3-r{display:grid;grid-template-columns:36px 32px 102px 99px 120px 147px 106px 89px minmax(200px,1fr) 106px 100px 85px 150px;align-items:center;min-height:36px;border-bottom:1px solid rgba(0,0,0,.1);font-size:13px;color:#454545;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sb3-r>span{padding:0 8px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sb3-r>span.sb3-act{padding:0;display:grid;place-items:center}
+.sb3-r.th{display:grid;gap:0;margin:0;align-items:center;flex-wrap:nowrap;min-height:28px;background:#f5f5f5;color:#1f1f1f}
+.sb3-r .n,.sb3-pr .n{text-align:right}
+.sb3-r.off>span:not(.sb3-act){color:#737373}
+.app .sb3-id .link{color:var(--fg-accent)}
+.sb3-exp{padding:12px 16px 12px 29px;border-bottom:1px solid rgba(0,0,0,.1);background:#fff}
+.sb3-in{border:1px solid rgba(0,0,0,.1);border-radius:8px;overflow:hidden;max-width:760px}
+.sb3-pr{display:grid;grid-template-columns:32px 82px 136px minmax(120px,1fr) 103px 85px 104px;align-items:center;min-height:36px;border-bottom:1px solid rgba(0,0,0,.1);font-size:13px;color:#454545;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sb3-pr:last-child{border-bottom:0}
+.sb3-pr>span{padding:0 8px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sb3-pr>span.sb3-act{padding:0;display:grid;place-items:center}
+.sb3-pr.th{display:grid;gap:0;margin:0;align-items:center;flex-wrap:nowrap;min-height:28px;background:#f5f5f5;color:#1f1f1f}
+.sb3-pr.na>span{color:#737373}
+.sb3-dx{color:#228048;font-weight:500}
+.sb3-more{color:#416bcf;font-weight:500}
+/* Segmented Control (library component): 32px track at 5% black, 8px corners, 2px padding;
+   28px buttons with 6px corners, 13px medium; selected is white with a soft shadow and blue text */
+.ds-seg,.ad-seg{display:inline-flex;align-items:center;gap:2px;height:32px;padding:2px;border-radius:8px;background:rgba(0,0,0,.05);flex:none}
+.app .ds-segb,.app .ad-segb{height:28px;padding:1px 10px;border:0;border-radius:6px;background:transparent;font:inherit;font-size:13px;font-weight:500;color:#454545;white-space:nowrap;cursor:pointer}
+.app .ds-segb.on,.app .ad-segb.on{background:#fff;color:#1132ee;box-shadow:0 1px 1px rgba(0,0,0,.08),0 0 4px rgba(0,0,0,.06)}
+/* Appeals sections in the modal */
+.ap-secs{display:flex;flex-direction:column;width:100%;border-top:1px solid rgba(0,0,0,.06)}
+.ap-s{display:flex;flex-direction:column;gap:8px;padding:6px 0}
+.app .ap-sh{margin:0}
+.app .ap-shb{display:flex;align-items:center;gap:4px;height:28px;padding:0 6px 0 0;border:0;border-radius:6px;background:transparent;font:inherit;font-size:13px;font-weight:500;color:#1f1f1f;cursor:pointer}
+.app .ap-shb:hover{background:rgba(89,89,89,.05)}
+.ap-shi{display:grid;place-items:center;width:28px;height:28px;border-radius:100px;color:#454545}
+.ap-s .ap-pk-list{gap:8px}
+/* accordion groups have no container: the cards float on the column */
+.app .bd-grp{background:transparent;border:0;border-radius:0;padding:0;gap:10px}
+.app .bd-grp:has(.bd-acc-b[aria-expanded="false"]){padding-bottom:0}
+.app .bd-grp+.bd-grp{margin-top:6px}
+/* bulk action confirmation */
+.bulkbar.jobbar{z-index:65;min-width:340px;padding:6px 8px 6px 14px;gap:10px;overflow:hidden;min-height:44px}
+.jobbar.warn{border-color:rgba(194,112,35,.5);background:#fffaf3}
+.jobbar.fade{animation:jbFade .5s ease 3.5s forwards}
+@keyframes jbFade{to{opacity:0;transform:translateX(-50%) translateY(8px)}}
+.jb-t{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:#1f1f1f;white-space:nowrap}
+.jb-ok{color:#2a9953;flex:none}
+.jb-warn{color:#c27023;flex:none}
+.jp-err{color:#b52b2b;flex:none}
+.jb-live{font-size:12px;color:#737373;white-space:nowrap;font-variant-numeric:tabular-nums}
+.jb-line{position:absolute;left:0;bottom:0;height:3px;background:#1132ee}
+.jb-line.drain{width:100%;animation:jbDrain 4s linear forwards}
+@keyframes jbDrain{from{width:100%}to{width:0}}
+.jb-line.prog{transition:width .15s linear}
+.jb-spin{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid rgba(17,50,238,.2);border-top-color:#1132ee;animation:jbSpin .8s linear infinite}
+@keyframes jbSpin{to{transform:rotate(360deg)}}
+.app .jb-x{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:#454545;cursor:pointer}
+.app .jb-x:hover{background:rgba(89,89,89,.08)}
+.clrow.row-upd td{animation:rowUpd 1.2s ease}
+@keyframes rowUpd{0%{background:rgba(17,50,238,.12)}100%{background:transparent}}
+.jp{position:absolute;top:0;right:0;bottom:0;width:380px;z-index:45;display:flex;flex-direction:column;background:#fff;border-left:1px solid rgba(0,0,0,.1);box-shadow:-8px 0 24px rgba(0,0,0,.08);animation:jpIn .22s ease}
+@keyframes jpIn{from{transform:translateX(100%)}to{transform:none}}
+.jp-h{display:flex;align-items:flex-start;gap:8px;padding:14px 16px 10px}
+.jp-ht{flex:1;display:flex;flex-direction:column;gap:2px}
+.jp-ht b{font-size:16px;font-weight:600}
+.jp-ht span{font-size:13px;color:#737373}
+.jp-bar{height:4px;margin:0 16px 12px;border-radius:2px;background:rgba(0,0,0,.08);overflow:hidden}
+.jp-bar i{display:block;height:100%;background:#1132ee;transition:width .2s}
+.jp-bar i.warn{background:#c27023}
+.jp-b{flex:1;min-height:0;overflow:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:8px}
+.jp-round{display:flex;flex-direction:column;gap:8px}
+.app .jp-rt{margin:8px 0 0;font-size:13px;font-weight:600;color:#1f1f1f;border-top:1px solid rgba(0,0,0,.08);padding-top:12px}
+.jp-g{border:1px solid rgba(0,0,0,.12);border-radius:10px;padding:6px 10px 8px}
+.jp-g.soft{background:#fffaf3;border-color:rgba(194,112,35,.3)}
+.jp-g.hard{background:#fff7f7;border-color:rgba(181,43,43,.25)}
+.app .jp-gh{display:flex;align-items:center;gap:6px;width:100%;min-height:32px;padding:0;border:0;background:transparent;text-align:left;font:inherit;font-size:13px;font-weight:500;color:#1f1f1f;cursor:pointer}
+.jp-gl{flex:1;min-width:0}
+.jp-gn{flex:none;font-variant-numeric:tabular-nums;color:#737373}
+.app .jp-fix{margin:2px 0 6px 38px;font-size:12px;color:#454545}
+.jp-ga{display:flex;gap:6px;margin-left:38px;flex-wrap:wrap}
+.jp-list{list-style:none;margin:6px 0 0 22px;padding:0;display:flex;flex-direction:column}
+.jp-list li{display:grid;grid-template-columns:16px minmax(110px,1.3fr) minmax(0,1fr);align-items:center;gap:8px;min-height:28px;font-size:12px;border-top:1px solid rgba(0,0,0,.05)}
+.jp-id{font-variant-numeric:tabular-nums;color:#1f1f1f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jp-more{margin:4px 0 0}
+.demo-sim{position:absolute;left:16px;bottom:16px;z-index:12;display:flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border-radius:100px;background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.1);font-size:12px;color:#454545}
+/* the confirmation is its own element, bottom right, next to the Bulk Actions bar */
+.jobbar{position:absolute;right:16px;bottom:16px;z-index:65;display:flex;align-items:center;gap:10px;min-width:300px;max-width:520px;min-height:44px;padding:6px 8px 6px 14px;background:var(--base);border:1px solid rgba(65,107,207,.2);border-radius:12px;box-shadow:0 6px 16px rgba(0,0,0,.08);overflow:hidden}
+.jobbar.beside{right:396px}
+.jobbar.raised{bottom:72px}
+.jobbar.warn{border-color:rgba(194,112,35,.5);background:#fffaf3}
+.jobbar.fade{animation:jbFade2 .5s ease 3.5s forwards}
+@keyframes jbFade2{to{opacity:0;transform:translateY(8px)}}
+/* progress card */
+.jc{position:absolute;right:16px;bottom:16px;z-index:65;width:360px;display:flex;flex-direction:column;background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);overflow:hidden}
+.jc.raised{bottom:16px} /* same level as the Bulk Actions bar */
+.bulkbar.withjob{left:calc(50% - 196px)}
+.jc.fade{animation:jbFade2 .5s ease 3.5s forwards}
+.jc-h{display:flex;align-items:center;gap:8px;min-height:52px;padding:8px 8px 8px 16px}
+.jc-t{flex:1;min-width:0;font-size:14px;font-weight:500;color:#1f1f1f;line-height:1.4}
+.jc-s{position:relative;display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 8px 4px 16px;background:#eef2fb;font-size:13px;color:#454545}
+.jc-s>span:first-child{flex:1;min-width:0}
+.jc-l{list-style:none;margin:0;padding:4px 0;max-height:288px;overflow:auto;border-top:1px solid rgba(0,0,0,.06)}
+.jc-l.all{max-height:60vh}
+.jc-i{display:flex;align-items:center;gap:12px;min-height:36px;padding:0 16px;font-size:13px;color:#1f1f1f}
+.jc-il{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.jc-r{flex:none;font-size:11px;color:#737373}
+.cmd-sub{display:block;font-size:12px;line-height:1.3;color:#737373;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmd-tx{min-width:0}
+.cmd-i.dis .cmd-sub{color:#8a6d0b}
+.jc-ring{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid rgba(0,0,0,.15);box-sizing:border-box}
+.jc-ring.spin{border-color:rgba(17,50,238,.2);border-top-color:#1132ee;animation:jbSpin .8s linear infinite}
+.jc-g{margin:4px 8px;padding:8px 10px;border-radius:8px}
+.jc-g.soft{background:#fffaf3;border:1px solid rgba(194,112,35,.3)}
+.jc-g.skip{background:rgba(0,0,0,.03);border:1px solid rgba(0,0,0,.1)}
+.jc-g.hard{background:#fff7f7;border:1px solid rgba(181,43,43,.25)}
+.jc-gt{display:flex;align-items:center;gap:8px;font-size:13px}
+.jc-gt b{flex:1;min-width:0;font-weight:500}
+.jc-n{flex:none;color:#737373;font-variant-numeric:tabular-nums}
+.app .jc-fix{margin:4px 0 0 24px;font-size:12px;color:#454545}
+.jc-ga{display:flex;gap:6px;margin:6px 0 0 24px}
+.app .jc-more{width:100%;min-height:36px;border:0;border-top:1px solid rgba(0,0,0,.06);background:#fff;font:inherit;font-size:13px;font-weight:500;color:#1132ee;cursor:pointer}
+.app .jc-more:hover{background:rgba(17,50,238,.04)}
+.cp-ic{flex:none;color:#454545;margin-top:1px}
+.errc .xc-badges{display:flex;align-items:center;gap:8px}
+.errc .xc-badges .xc-menu{left:auto !important;right:0 !important}
+.cp-list{list-style:none;margin:0;padding:4px 0;width:100%;max-height:360px;overflow:auto;border:1px solid rgba(0,0,0,.1);border-radius:8px;columns:3;column-gap:0}
+.cp-list li{padding:6px 12px;font-size:13px;font-variant-numeric:tabular-nums;color:#1f1f1f;break-inside:avoid}
 @media (prefers-reduced-motion:no-preference){.dsm{animation:dsm-in .14s ease-out}}
 @keyframes dsm-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}.sw span{transition:none}}
