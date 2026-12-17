@@ -2286,7 +2286,7 @@ function MoreActionsPalette({ groups, count, onClose, initial, chosenRows, notif
   };
   const row = (it) => {
     const I = it.Icon, on = cur && it.id === cur.id, ev0 = evalAction(it, opts[it.id]), dis = !!ev0.why;
-    const sub = dis ? `Not available: ${(ev0.reason || whyText(ev0.why)).replace(/^./, (c) => c.toLowerCase())}` : ev0.skip.length && isInstant(it) ? `${ev0.ok.length} of ${ev0.ok.length + ev0.skip.length} claims` : null;
+    const sub = dis ? null : ev0.skip.length && isInstant(it) ? `${ev0.ok.length} of ${ev0.ok.length + ev0.skip.length} claims` : null;
     return (
       <button key={it.id} type="button" role="option" aria-selected={on} data-act={on ? "1" : undefined} className={"cmd-i" + (on ? " on" : "") + (dis ? " dis" : "")} tabIndex={on ? 0 : -1} title={isInstant(it) && !dis ? "Runs right away" : undefined} onMouseDown={(ev) => { if (isInstant(it) && !dis) ev.preventDefault(); }} onFocus={() => { if (cur && cur.id !== it.id) pick(it.id); }} onClick={() => { if (isInstant(it) && !dis) { runInstant(it); return; } pick(it.id); }} /* one-click actions run without showing a detail */>
         <span className="cmd-ic"><I size={18} aria-hidden="true" /></span>
