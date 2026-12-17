@@ -2246,7 +2246,7 @@ function MoreActionsPalette({ groups, count, onClose, initial, chosenRows, notif
   const norm = q.trim().toLowerCase();
   const shown = groups.map((g) => ({ ...g, items: g.items.filter((it) => !norm || it.l.toLowerCase().includes(norm) || it.cat.toLowerCase().includes(norm)) })).filter((g) => g.items.length);
   const flat = shown.flatMap((g) => g.items);
-  const [act, setAct] = useState(initial || (flat[0] ? flat[0].id : null));
+  const [act, setAct] = useState(initial || (flat.some((it) => it.id === "appeal") ? "appeal" : flat[0] ? flat[0].id : null)); /* Appeals is selected when the modal opens */
   const cur = flat.find((it) => it.id === act) || flat[0] || null; /* falls back while the search changes */
   const o = cur ? opts[cur.id] || {} : {};
   const e = cur ? evalAction(cur, o) : null;
